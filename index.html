@@ -479,7 +479,8 @@
     let currentGPS = { lat: state.pitch.lat, lng: state.pitch.lng, accuracy: 12 };
     let lastPhotoDataUrl = document.getElementById("capturedPreview").src;
     let cameraStream = null;
-    let timerInterval = null;\n    let authenticatedEmployeeId = sessionStorage.getItem("club_staff_employee_session") || "";
+    let timerInterval = null;
+    let authenticatedEmployeeId = sessionStorage.getItem("club_staff_employee_session") || "";
 
     function loadState() {
       const raw = localStorage.getItem(STORAGE_KEY);
