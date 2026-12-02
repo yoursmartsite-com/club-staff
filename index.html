@@ -378,6 +378,15 @@
 
     <!-- ==================== لوحة المشرف ==================== -->
     <section id="adminView" class="hidden">
+      <div id="adminAuthPanel" class="card" style="max-width:520px;margin:28px auto;">
+        <h2>دخول المشرف</h2>
+        <p style="color:var(--muted);margin-bottom:14px;">سجّل الدخول بحساب المشرف المعتمد.</p>
+        <div class="form-group"><label for="adminEmail">البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" value="fibrahem865@gmail.com"></div>
+        <div class="form-group"><label for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور المشرف"></div>
+        <button class="btn-primary" style="width:100%;" onclick="adminLogin()">تسجيل دخول المشرف</button>
+        <p id="adminAuthMessage" role="alert" style="margin-top:10px;color:var(--err);"></p>
+      </div>
+      <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button id="adminLogoutButton" class="btn-err hidden" onclick="adminLogout()">تسجيل خروج المشرف</button></div>
       <div class="card no-print">
         <h2>إطلاق تصوير مفاجئ للزي الرسمي وإعدادات الملعب</h2>
         <div class="grid-2">
@@ -461,7 +470,22 @@
 
   <div id="toastBox" class="toast hidden"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBcAKNEFLwqfnqJt18RsjBjvKIL--e4Tc0",
+      authDomain: "field-guard-4cbb8.firebaseapp.com",
+      projectId: "field-guard-4cbb8",
+      storageBucket: "field-guard-4cbb8.firebasestorage.app",
+      messagingSenderId: "410116232722",
+      appId: "1:410116232722:web:4da348b3f3f691107a6acb",
+      measurementId: "G-GCQD2XDBHF"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const adminAuth = firebase.auth();
+    const ADMIN_EMAIL = "fibrahem865@gmail.com";
+
     const STORAGE_KEY = "club_staff_tracker_v1";
 
     const defaultState = {
@@ -507,11 +531,40 @@
     function setRoleView(role) {
       document.getElementById("employeeView").classList.toggle("hidden", role !== "employee");
       document.getElementById("adminView").classList.toggle("hidden", role !== "admin");
+      document.getElementById("adminAuthPanel").classList.toggle("hidden", role !== "admin" || !!adminAuth.currentUser);
       document.getElementById("btnRoleEmployee").classList.toggle("btn-active-role", role === "employee");
       document.getElementById("btnRoleAdmin").classList.toggle("btn-active-role", role === "admin");
-      if (role === "admin") renderAdmin();
-      else renderEmployeeView();
+      if (role === "admin" && adminAuth.currentUser && adminAuth.currentUser.email === ADMIN_EMAIL) renderAdmin();
+      else if (role === "employee") renderEmployeeView();
     }
+
+    async function adminLogin() {
+      const email = document.getElementById("adminEmail").value.trim().toLowerCase();
+      const password = document.getElementById("adminPassword").value;
+      const msg = document.getElementById("adminAuthMessage");
+      msg.textContent = "";
+      if (email !== ADMIN_EMAIL) { msg.textContent = "هذا الحساب غير مصرح له بدخول لوحة المشرف."; return; }
+      try {
+        await adminAuth.signInWithEmailAndPassword(email, password);
+      } catch (error) {
+        msg.textContent = error.code === "auth/user-not-found" ? "حساب المشرف غير مُنشأ في Firebase بعد." : "تعذر تسجيل الدخول. راجع البريد وكلمة المرور وإعدادات Firebase.";
+      }
+    }
+
+    async function adminLogout() {
+      await adminAuth.signOut();
+      document.getElementById("adminPassword").value = "";
+      setRoleView("employee");
+      showToast("تم تسجيل خروج المشرف");
+    }
+
+    adminAuth.onAuthStateChanged(user => {
+      const allowed = !!user && user.email === ADMIN_EMAIL;
+      document.getElementById("adminAuthPanel").classList.toggle("hidden", allowed || document.getElementById("adminView").classList.contains("hidden"));
+      document.getElementById("adminLogoutButton").classList.toggle("hidden", !allowed);
+      if (user && !allowed) adminAuth.signOut();
+      if (allowed && !document.getElementById("adminView").classList.contains("hidden")) renderAdmin();
+    });
 
 
     function setEmployeeAuthMessage(message) {
