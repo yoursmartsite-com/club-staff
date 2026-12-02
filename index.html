@@ -407,6 +407,10 @@
             <label>القسم / الدور في النادي</label>
             <input type="text" id="newEmpRole" placeholder="مثال: مشرف ملعب / صيانة / أمن" />
           </div>
+          <div class="form-group">
+            <label>الرقم القومي للموظف</label>
+            <input type="text" id="newEmpNationalId" inputmode="numeric" maxlength="14" placeholder="14 رقمًا — مطلوب لتفعيل دخول الموظف" />
+          </div>
         </div>
         <button class="btn-ok" onclick="addEmployee()">إضافة الموظف</button>
       </div>
@@ -460,7 +464,7 @@
     let currentGPS = { lat: state.pitch.lat, lng: state.pitch.lng, accuracy: 12 };
     let lastPhotoDataUrl = document.getElementById("capturedPreview").src;
     let cameraStream = null;
-    let timerInterval = null;
+    let timerInterval = null;\n    let authenticatedEmployeeId = sessionStorage.getItem("club_staff_employee_session") || "";
 
     function loadState() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -491,6 +495,93 @@
       document.getElementById("btnRoleAdmin").classList.toggle("btn-active-role", role === "admin");
       if (role === "admin") renderAdmin();
       else renderEmployeeView();
+    }
+
+
+    function setEmployeeAuthMessage(message) {
+      document.getElementById("employeeAuthMessage").textContent = message || "";
+    }
+
+    function findEmployeeForAuth() {
+      const nationalId = document.getElementById("loginNationalId").value.trim();
+      if (!/^\\d{14}$/.test(nationalId)) {
+        setEmployeeAuthMessage("اكتب الرقم القومي كاملًا (14 رقمًا).");
+        return null;
+      }
+      const employee = state.employees.find(e => e.nationalId === nationalId);
+      if (!employee) {
+        setEmployeeAuthMessage("الرقم القومي غير مسجل. راجع المشرف لإضافتك أولًا.");
+        return null;
+      }
+      return employee;
+    }
+
+    document.getElementById("loginNationalId").addEventListener("input", () => {
+      const employee = findEmployeeForAuth();
+      const hasPassword = !!employee?.passwordHash;
+      document.getElementById("passwordSetupFields").classList.toggle("hidden", !employee || hasPassword);
+      document.getElementById("passwordLoginField").classList.toggle("hidden", !employee || !hasPassword);
+      document.getElementById("employeeAuthButton").textContent = hasPassword ? "تسجيل الدخول" : "إنشاء كلمة المرور";
+      if (!employee) {
+        document.getElementById("passwordSetupFields").classList.add("hidden");
+        document.getElementById("passwordLoginField").classList.add("hidden");
+        document.getElementById("employeeAuthButton").textContent = "متابعة";
+      }
+      setEmployeeAuthMessage("");
+    });
+
+    async function hashEmployeePassword(password) {
+      const bytes = new TextEncoder().encode(password + "|club-staff-local-v1");
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function handleEmployeeAuth() {
+      const employee = findEmployeeForAuth();
+      if (!employee) return;
+      const button = document.getElementById("employeeAuthButton");
+      button.disabled = true;
+      try {
+        if (!employee.passwordHash) {
+          const password = document.getElementById("newEmployeePassword").value;
+          const confirm = document.getElementById("confirmEmployeePassword").value;
+          if (password.length < 8) return setEmployeeAuthMessage("كلمة المرور لازم تكون 8 أحرف على الأقل.");
+          if (password !== confirm) return setEmployeeAuthMessage("كلمتا المرور غير متطابقتين.");
+          employee.passwordHash = await hashEmployeePassword(password);
+          saveState();
+        } else {
+          const password = document.getElementById("employeePassword").value;
+          if (!password || await hashEmployeePassword(password) !== employee.passwordHash) {
+            return setEmployeeAuthMessage("كلمة المرور غير صحيحة.");
+          }
+        }
+        authenticatedEmployeeId = employee.id;
+        sessionStorage.setItem("club_staff_employee_session", employee.id);
+        document.getElementById("employeeAuthPanel").classList.add("hidden");
+        document.getElementById("employeeWorkspace").classList.remove("hidden");
+        populateEmployeeSelects();
+        document.getElementById("empSelect").value = employee.id;
+        renderEmployeeView();
+        setEmployeeAuthMessage("");
+        showToast("أهلًا " + employee.name + "، تم تسجيل الدخول");
+      } catch (error) {
+        setEmployeeAuthMessage("تعذر إتمام الدخول على هذا المتصفح. تأكد من فتح الموقع عبر HTTPS.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function employeeLogout() {
+      authenticatedEmployeeId = "";
+      sessionStorage.removeItem("club_staff_employee_session");
+      document.getElementById("employeeAuthPanel").classList.remove("hidden");
+      document.getElementById("employeeWorkspace").classList.add("hidden");
+      document.getElementById("loginNationalId").value = "";
+      document.getElementById("employeePassword").value = "";
+      document.getElementById("newEmployeePassword").value = "";
+      document.getElementById("confirmEmployeePassword").value = "";
+      document.getElementById("passwordSetupFields").classList.add("hidden");
+      document.getElementById("passwordLoginField").classList.add("hidden");
     }
 
     function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -771,9 +862,12 @@
     function addEmployee() {
       const name = document.getElementById("newEmpName").value.trim();
       const role = document.getElementById("newEmpRole").value.trim() || "موظف نادي";
+      const nationalId = document.getElementById("newEmpNationalId").value.trim();
       if (!name) return showToast("أدخل اسم الموظف أولاً");
+      if (!/^\\d{14}$/.test(nationalId)) return showToast("أدخل رقمًا قوميًّا صحيحًا مكوّنًا من 14 رقمًا");
+      if (state.employees.some(e => e.nationalId === nationalId)) return showToast("الرقم القومي مسجل لموظف آخر");
 
-      state.employees.push({ id: "emp_" + Date.now(), name, role });
+      state.employees.push({ id: "emp_" + Date.now(), name, role, nationalId, passwordHash: "" });
       saveState();
       document.getElementById("newEmpName").value = "";
       document.getElementById("newEmpRole").value = "";
