@@ -256,6 +256,20 @@
   <div class="container">
     <!-- ==================== واجهة الموظف ==================== -->
     <section id="employeeView">
+      <div id="employeeAuthPanel" class="card" style="max-width:520px;margin:28px auto;">
+        <h2>دخول الموظف</h2>
+        <p style="color:var(--muted);margin-bottom:14px;">اكتب الرقم القومي المسجل عند المشرف. أول مرة هتعمل كلمة مرور خاصة بيك.</p>
+        <div class="form-group"><label for="loginNationalId">الرقم القومي</label><input id="loginNationalId" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="اكتب الرقم القومي المكوّن من 14 رقمًا"></div>
+        <div id="passwordSetupFields" class="hidden">
+          <div class="form-group"><label for="newEmployeePassword">إنشاء كلمة المرور</label><input id="newEmployeePassword" type="password" autocomplete="new-password" placeholder="أنشئ كلمة مرور (8 أحرف على الأقل)"></div>
+          <div class="form-group"><label for="confirmEmployeePassword">تأكيد كلمة المرور</label><input id="confirmEmployeePassword" type="password" autocomplete="new-password" placeholder="اكتب كلمة المرور مرة أخرى"></div>
+        </div>
+        <div id="passwordLoginField" class="form-group hidden"><label for="employeePassword">كلمة المرور</label><input id="employeePassword" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور"></div>
+        <button id="employeeAuthButton" class="btn-primary" style="width:100%;" onclick="handleEmployeeAuth()">متابعة</button>
+        <p id="employeeAuthMessage" role="alert" style="margin-top:10px;color:var(--err);"></p>
+      </div>
+      <div id="employeeWorkspace" class="hidden">
+
       <div id="surpriseBox" class="surprise-banner hidden">
         <strong>تنبيه تصوير مفاجئ للزي الرسمي!</strong>
         <p id="surpriseText" style="font-size:0.9rem; margin:4px 0 8px;"></p>
@@ -358,6 +372,7 @@
             <tbody id="empLogsBody"></tbody>
           </table>
         </div>
+      </div>
       </div>
     </section>
 
