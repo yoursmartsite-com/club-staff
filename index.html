@@ -387,6 +387,7 @@
         <p id="adminAuthMessage" role="alert" style="margin-top:10px;color:var(--err);"></p>
       </div>
       <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button id="adminLogoutButton" class="btn-err hidden" onclick="adminLogout()">تسجيل خروج المشرف</button></div>
+      <div id="adminDashboardContent" class="hidden">
       <div class="card no-print">
         <h2>إطلاق تصوير مفاجئ للزي الرسمي وإعدادات الملعب</h2>
         <div class="grid-2">
@@ -464,6 +465,7 @@
             <tbody id="adminLogsBody"></tbody>
           </table>
         </div>
+      </div>
       </div>
     </section>
   </div>
@@ -562,6 +564,7 @@
       const allowed = !!user && user.email === ADMIN_EMAIL;
       document.getElementById("adminAuthPanel").classList.toggle("hidden", allowed || document.getElementById("adminView").classList.contains("hidden"));
       document.getElementById("adminLogoutButton").classList.toggle("hidden", !allowed);
+      document.getElementById("adminDashboardContent").classList.toggle("hidden", !allowed);
       if (user && !allowed) adminAuth.signOut();
       if (allowed && !document.getElementById("adminView").classList.contains("hidden")) renderAdmin();
     });
