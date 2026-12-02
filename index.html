@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام متابعة موظفي النادي والزي الرسمي</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f3d5e;
+      --primary-2: #195a8a;
+      --accent: #d97706;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .role-switch {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 22px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    h2, h3 {
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat small {
+      color: var(--muted);
+      display: block;
+      font-size: 0.8rem;
+    }
+
+    .stat strong {
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-err { background: var(--err); color: #fff; }
+    .btn-light { background: #e2e8f0; color: var(--text); }
+    .btn-outline { background: transparent; border: 1px solid #fff; color: #fff; }
+
+    .btn-active-role {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .camera-box {
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      text-align: center;
+    }
+
+    video, canvas, img.preview-img {
+      width: 100%;
+      max-height: 270px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: #dcfce7; color: var(--ok); }
+    .badge-warn { background: #fef3c7; color: var(--warn); }
+    .badge-err { background: #fee2e2; color: var(--err); }
+
+    .surprise-banner {
+      border: 2px solid var(--accent);
+      background: #fffbeb;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px;
+      text-align: right;
+      font-size: 0.86rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+
+    .thumb {
+      width: 76px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      z-index: 999;
+      font-size: 0.9rem;
+    }
+
+    .hidden { display: none; }
+
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>نظام متابعة موظفي النادي والزي الرسمي</h1>
+      <p>حضور بالصورة أمام الملعب • تتبع GPS • توثيق الخطوات • تصوير مفاجئ للزي الرسمي</p>
+    </div>
+    <div class="role-switch no-print">
+      <button id="btnRoleEmployee" class="btn-outline btn-active-role" onclick="setRoleView('employee')">واجهة الموظف</button>
+      <button id="btnRoleAdmin" class="btn-outline" onclick="setRoleView('admin')">لوحة المشرف</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- ==================== واجهة الموظف ==================== -->
+    <section id="employeeView">
+      <div id="surpriseBox" class="surprise-banner hidden">
+        <strong>تنبيه تصوير مفاجئ للزي الرسمي!</strong>
+        <p id="surpriseText" style="font-size:0.9rem; margin:4px 0 8px;"></p>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span class="badge badge-warn">الوقت المتبقي: <span id="surpriseTimer">60</span> ثانية</span>
+          <button class="btn-accent" onclick="focusSurpriseCapture()">التقاط صورة الزي الآن</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>بيانات الموظف وموقع GPS الحالي</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>اختر الموظف</label>
+            <select id="empSelect" onchange="onEmployeeChange()"></select>
+          </div>
+          <div class="form-group">
+            <label>الخطوة / المهمة الحالية</label>
+            <input type="text" id="stepNoteInput" placeholder="مثال: تجهيز الملعب الرئيسي، مراجعة غرف الملابس..." />
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="stat">
+            <small>إحداثيات GPS</small>
+            <strong id="gpsCoordsText">جاري التحديد...</strong>
+          </div>
+          <div class="stat">
+            <small>المسافة عن الملعب</small>
+            <strong id="gpsDistanceText">-</strong>
+          </div>
+          <div class="stat">
+            <small>حالة النطاق</small>
+            <strong id="gpsZoneText">-</strong>
+          </div>
+          <div class="stat">
+            <small>خرائط جوجل</small>
+            <a id="gpsMapLink" href="#" target="_blank" style="font-size:0.9rem; color:var(--primary-2); font-weight:700;">فتح الموقع</a>
+          </div>
+        </div>
+
+        <div class="no-print" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="refreshGPS(true)">تحديث موقع GPS</button>
+          <button class="btn-light" onclick="simulateNearPitchGPS()">محاكاة موقع داخل الملعب</button>
+          <button class="btn-light" onclick="simulateFarGPS()">محاكاة موقع خارج النطاق</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>التقاط الصورة (حضور أمام الملعب / خطوة / زي رسمي)</h2>
+        <div class="grid-2">
+          <div class="camera-box">
+            <video id="videoStream" autoplay playsinline class="hidden"></video>
+            <canvas id="captureCanvas" class="hidden"></canvas>
+            <img id="capturedPreview" class="preview-img" alt="معاينة الصورة الملتقطة" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='320'><rect width='100%25' height='100%25' fill='%230f3d5e'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='22' font-family='Tahoma'>بانتظار التقاط صورة مع ختم GPS والوقت</text></svg>" />
+            <div class="no-print" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="startCamera()">تشغيل الكاميرا</button>
+              <button class="btn-ok" onclick="captureLivePhoto()">التقاط صورة حية</button>
+              <button class="btn-accent" onclick="captureSimulatedPhoto()">التقاط محاكي فوري</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="form-group">
+              <label>نوع التسجيل</label>
+              <select id="recordTypeSelect">
+                <option value="حضور أمام الملعب">حضور أمام الملعب</option>
+                <option value="توثيق خطوة ميدانية">توثيق خطوة ميدانية</option>
+                <option value="تصوير مفاجئ للزي الرسمي">تصوير مفاجئ للزي الرسمي</option>
+                <option value="انصراف من الملعب">انصراف من الملعب</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>تأكيد حالة الزي الرسمي</label>
+              <select id="uniformSelfCheck">
+                <option value="زي النادي الرسمي كامل والبطاقة ظاهرة">زي النادي الرسمي كامل والبطاقة ظاهرة</option>
+                <option value="زي رسمي بدون شارة أو بطاقة">زي رسمي بدون شارة أو بطاقة</option>
+                <option value="ملاحظة على الزي / الحذاء">ملاحظة على الزي / الحذاء</option>
+              </select>
+            </div>
+            <button class="btn-ok" style="width:100%; padding:11px;" onclick="submitEmployeeLog()">اعتماد وإرسال السجل</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>سجل تحركات وحضور الموظف المختار</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الصورة</th>
+                <th>النوع</th>
+                <th>الخطوة / الملاحظة</th>
+                <th>الوقت والفرق الزمني</th>
+                <th>الموقع والمسافة</th>
+                <th>حالة الزي وتقييم المشرف</th>
+              </tr>
+            </thead>
+            <tbody id="empLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== لوحة المشرف ==================== -->
+    <section id="adminView" class="hidden">
+      <div class="card no-print">
+        <h2>إطلاق تصوير مفاجئ للزي الرسمي وإعدادات الملعب</h2>
+        <div class="grid-2">
+          <div>
+            <div class="form-group">
+              <label>إطلاق تنبيه تصوير مفاجئ على الزي الرسمي</label>
+              <select id="surpriseTargetSelect">
+                <option value="ALL">جميع موظفي النادي</option>
+              </select>
+            </div>
+            <button class="btn-accent" onclick="triggerSurpriseUniformCheck()">إرسال تنبيه تصوير مفاجئ الآن</button>
+          </div>
+
+          <div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>خط العرض للملعب (Lat)</label>
+                <input type="number" step="any" id="pitchLatInput" />
+              </div>
+              <div class="form-group">
+                <label>خط الطول للملعب (Lng)</label>
+                <input type="number" step="any" id="pitchLngInput" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>نصف القطر المسموح (بالمتر)</label>
+              <input type="number" id="pitchRadiusInput" />
+            </div>
+            <button class="btn-primary" onclick="savePitchSettings()">حفظ إعدادات الملعب</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h2>إضافة موظف جديد</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>اسم الموظف</label>
+            <input type="text" id="newEmpName" placeholder="مثال: كريم محمود" />
+          </div>
+          <div class="form-group">
+            <label>القسم / الدور في النادي</label>
+            <input type="text" id="newEmpRole" placeholder="مثال: مشرف ملعب / صيانة / أمن" />
+          </div>
+        </div>
+        <button class="btn-ok" onclick="addEmployee()">إضافة الموظف</button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h2>سجل المتابعة الشامل وتقييم الزي الرسمي</h2>
+          <div class="no-print" style="display:flex; gap:8px;">
+            <button class="btn-primary" onclick="exportCSV()">تصدير CSV</button>
+            <button class="btn-light" onclick="window.print()">طباعة التقرير</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الصورة</th>
+                <th>الموظف</th>
+                <th>النوع والخطوة</th>
+                <th>الوقت</th>
+                <th>الموقع والمسافة</th>
+                <th>الزي الرسمي</th>
+                <th class="no-print">تقييم المشرف</th>
+              </tr>
+            </thead>
+            <tbody id="adminLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toastBox" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = "club_staff_tracker_v1";
+
+    const defaultState = {
+      pitch: { lat: 30.0131, lng: 31.2089, radiusMeters: 120 },
+      surprise: null,
+      employees: [
+        { id: "emp_1", name: "إبراهيم فتحي", role: "مشرف أرضية الملعب" },
+        { id: "emp_2", name: "محمود عادل", role: "فني تجهيز ومعدات" },
+        { id: "emp_3", name: "سامي حسن", role: "أمن وسلامة البوابات" }
+      ],
+      logs: []
+    };
+
+    let state = loadState();
+    let currentGPS = { lat: state.pitch.lat, lng: state.pitch.lng, accuracy: 12 };
+    let lastPhotoDataUrl = document.getElementById("capturedPreview").src;
+    let cameraStream = null;
+    let timerInterval = null;
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      try {
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function setRoleView(role) {
+      document.getElementById("employeeView").classList.toggle("hidden", role !== "employee");
+      document.getElementById("adminView").classList.toggle("hidden", role !== "admin");
+      document.getElementById("btnRoleEmployee").classList.toggle("btn-active-role", role === "employee");
+      document.getElementById("btnRoleAdmin").classList.toggle("btn-active-role", role === "admin");
+      if (role === "admin") renderAdmin();
+      else renderEmployeeView();
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function updateGPSDisplay() {
+      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
+      const inside = dist <= Number(state.pitch.radiusMeters || 100);
+
+      document.getElementById("gpsCoordsText").textContent =
+        `${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)} (±${Math.round(currentGPS.accuracy)}m)`;
+      document.getElementById("gpsDistanceText").textContent = `${dist} متر`;
+      document.getElementById("gpsZoneText").innerHTML = inside
+        ? `<span class="badge badge-ok">داخل النطاق</span>`
+        : `<span class="badge badge-err">خارج النطاق</span>`;
+      document.getElementById("gpsMapLink").href =
+        `https://www.google.com/maps?q=${currentGPS.lat},${currentGPS.lng}`;
+    }
+
+    function refreshGPS(notify = false) {
+      if (!navigator.geolocation) {
+        updateGPSDisplay();
+        if (notify) showToast("المتصفح لا يدعم GPS، تم عرض الإحداثيات الحالية");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          currentGPS = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy || 15
+          };
+          updateGPSDisplay();
+          if (notify) showToast("تم تحديث موقع GPS بنجاح");
+        },
+        () => {
+          updateGPSDisplay();
+          if (notify) showToast("تعذر قراءة GPS المباشر؛ يمكنك استخدام المحاكاة");
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function simulateNearPitchGPS() {
+      currentGPS = {
+        lat: Number(state.pitch.lat) + 0.00025,
+        lng: Number(state.pitch.lng) + 0.00025,
+        accuracy: 8
+      };
+      updateGPSDisplay();
+      showToast("تم ضبط الموقع داخل نطاق الملعب");
+    }
+
+    function simulateFarGPS() {
+      currentGPS = {
+        lat: Number(state.pitch.lat) + 0.005,
+        lng: Number(state.pitch.lng) + 0.005,
+        accuracy: 14
+      };
+      updateGPSDisplay();
+      showToast("تم ضبط الموقع خارج نطاق الملعب");
+    }
+
+    async function startCamera() {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        const video = document.getElementById("videoStream");
+        video.srcObject = cameraStream;
+        video.classList.remove("hidden");
+        document.getElementById("capturedPreview").classList.add("hidden");
+        showToast("تم تشغيل الكاميرا");
+      } catch {
+        showToast("تعذر الوصول للكاميرا، استخدم (التقاط محاكي فوري)");
+      }
+    }
+
+    function drawWatermarkedImage(sourceCanvasOrImg, empName, typeLabel, distMeters) {
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = 640;
+      canvas.height = 380;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(sourceCanvasOrImg, 0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillRect(0, canvas.height - 86, canvas.width, 86);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 16px Tahoma";
+      ctx.textAlign = "right";
+      const nowStr = new Date().toLocaleString("ar-EG");
+      ctx.fillText(`${empName} | ${typeLabel} | ${nowStr}`, canvas.width - 14, canvas.height - 54);
+
+      ctx.font = "14px Tahoma";
+      ctx.fillStyle = "#fde68a";
+      ctx.fillText(
+        `GPS: ${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)} • المسافة: ${distMeters}م`,
+        canvas.width - 14,
+        canvas.height - 24
+      );
+
+      const url = canvas.toDataURL("image/jpeg", 0.85);
+      lastPhotoDataUrl = url;
+      const preview = document.getElementById("capturedPreview");
+      preview.src = url;
+      preview.classList.remove("hidden");
+      document.getElementById("videoStream").classList.add("hidden");
+    }
+
+    function captureLivePhoto() {
+      const video = document.getElementById("videoStream");
+      if (video.classList.contains("hidden") || !video.videoWidth) {
+        return captureSimulatedPhoto();
+      }
+      const emp = getSelectedEmployee();
+      const typeLabel = document.getElementById("recordTypeSelect").value;
+      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
+      drawWatermarkedImage(video, emp.name, typeLabel, dist);
+      showToast("تم التقاط الصورة وإضافة الختم المائي");
+    }
+
+    function captureSimulatedPhoto() {
+      const emp = getSelectedEmployee();
+      const typeLabel = document.getElementById("recordTypeSelect").value;
+      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = 640;
+      tempCanvas.height = 380;
+      const ctx = tempCanvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 640, 380);
+      grad.addColorStop(0, "#14532d");
+      grad.addColorStop(1, "#0f3d5e");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 380);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.strokeRect(24, 24, 592, 240);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px Tahoma";
+      ctx.textAlign = "center";
+      ctx.fillText(`توثيق ميداني: ${typeLabel}`, 320, 120);
+      ctx.font = "18px Tahoma";
+      ctx.fillText(`الموظف: ${emp.name} (${emp.role})`, 320, 165);
+
+      drawWatermarkedImage(tempCanvas, emp.name, typeLabel, dist);
+      showToast("تم إنشاء صورة موثقة بختم GPS والوقت");
+    }
+
+    function getSelectedEmployee() {
+      const id = document.getElementById("empSelect").value;
+      return state.employees.find(e => e.id === id) || state.employees[0];
+    }
+
+    function onEmployeeChange() {
+      checkSurpriseBanner();
+      renderEmployeeLogs();
+    }
+
+    function formatGap(prevTs, currTs) {
+      if (!prevTs) return "بداية اليوم";
+      const mins = Math.max(1, Math.round((currTs - prevTs) / 60000));
+      return `بعد ${mins} د من الخطوة السابقة`;
+    }
+
+    function submitEmployeeLog() {
+      const emp = getSelectedEmployee();
+      const type = document.getElementById("recordTypeSelect").value;
+      const stepNote = document.getElementById("stepNoteInput").value.trim() || type;
+      const uniformSelf = document.getElementById("uniformSelfCheck").value;
+      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
+      const inside = dist <= Number(state.pitch.radiusMeters || 100);
+
+      const empLogs = state.logs.filter(l => l.empId === emp.id);
+      const lastLog = empLogs[0];
+      const nowTs = Date.now();
+
+      const entry = {
+        id: "log_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+        empId: emp.id,
+        empName: emp.name,
+        empRole: emp.role,
+        type,
+        stepNote,
+        uniformSelf,
+        supervisorReview: "بانتظار مراجعة المشرف",
+        photo: lastPhotoDataUrl,
+        lat: currentGPS.lat,
+        lng: currentGPS.lng,
+        distance: dist,
+        inside,
+        timestamp: nowTs,
+        timeLabel: new Date(nowTs).toLocaleString("ar-EG"),
+        gapLabel: formatGap(lastLog?.timestamp, nowTs)
+      };
+
+      state.logs.unshift(entry);
+      if (state.surprise && (state.surprise.targetId === "ALL" || state.surprise.targetId === emp.id) && type === "تصوير مفاجئ للزي الرسمي") {
+        state.surprise = null;
+        checkSurpriseBanner();
+      }
+
+      saveState();
+      document.getElementById("stepNoteInput").value = "";
+      renderEmployeeLogs();
+      showToast("تم حفظ السجل بنجاح");
+    }
+
+    function triggerSurpriseUniformCheck() {
+      const targetId = document.getElementById("surpriseTargetSelect").value;
+      state.surprise = {
+        targetId,
+        expiresAt: Date.now() + 60000,
+        message: "يرجى التقاط صورة فورية للزي الرسمي الآن في موقعك الحالي."
+      };
+      saveState();
+      checkSurpriseBanner();
+      showToast("تم إطلاق تنبيه التصوير المفاجئ للزي الرسمي");
+    }
+
+    function checkSurpriseBanner() {
+      const emp = getSelectedEmployee();
+      const box = document.getElementById("surpriseBox");
+      clearInterval(timerInterval);
+
+      if (!state.surprise || Date.now() > state.surprise.expiresAt) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const applies = state.surprise.targetId === "ALL" || state.surprise.targetId === emp.id;
+      if (!applies) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      document.getElementById("surpriseText").textContent = state.surprise.message;
+
+      const tick = () => {
+        if (!state.surprise) return box.classList.add("hidden");
+        const rem = Math.max(0, Math.ceil((state.surprise.expiresAt - Date.now()) / 1000));
+        document.getElementById("surpriseTimer").textContent = rem;
+        if (rem <= 0) {
+          state.surprise = null;
+          saveState();
+          box.classList.add("hidden");
+          clearInterval(timerInterval);
+        }
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function focusSurpriseCapture() {
+      document.getElementById("recordTypeSelect").value = "تصوير مفاجئ للزي الرسمي";
+      captureSimulatedPhoto();
+    }
+
+    function savePitchSettings() {
+      state.pitch = {
+        lat: Number(document.getElementById("pitchLatInput").value) || state.pitch.lat,
+        lng: Number(document.getElementById("pitchLngInput").value) || state.pitch.lng,
+        radiusMeters: Number(document.getElementById("pitchRadiusInput").value) || 100
+      };
+      saveState();
+      updateGPSDisplay();
+      showToast("تم تحديث إحداثيات الملعب ونصف القطر");
+    }
+
+    function addEmployee() {
+      const name = document.getElementById("newEmpName").value.trim();
+      const role = document.getElementById("newEmpRole").value.trim() || "موظف نادي";
+      if (!name) return showToast("أدخل اسم الموظف أولاً");
+
+      state.employees.push({ id: "emp_" + Date.now(), name, role });
+      saveState();
+      document.getElementById("newEmpName").value = "";
+      document.getElementById("newEmpRole").value = "";
+      populateEmployeeSelects();
+      showToast("تمت إضافة الموظف بنجاح");
+    }
+
+    function reviewUniform(logId, status) {
+      const item = state.logs.find(l => l.id === logId);
+      if (!item) return;
+      if (status === "مخالفة زي") {
+        const reason = prompt("سبب مخالفة الزي الرسمي (اختياري):", "عدم التزام كامل بالزي أو البطاقة");
+        item.supervisorReview = reason ? `مخالفة زي: ${reason}` : "مخالفة زي";
+      } else {
+        item.supervisorReview = "مطابق للزي الرسمي";
+      }
+      saveState();
+      renderAdmin();
+      renderEmployeeLogs();
+      showToast("تم تسجيل تقييم الزي الرسمي");
+    }
+
+    function renderEmployeeLogs() {
+      const emp = getSelectedEmployee();
+      const list = state.logs.filter(l => l.empId === emp.id);
+      const tbody = document.getElementById("empLogsBody");
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد سجلات بعد لهذا الموظف</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(l => `
+        <tr>
+          <td><img class="thumb" src="${l.photo}" alt="صورة التوثيق" /></td>
+          <td><strong>${l.type}</strong></td>
+          <td>${l.stepNote}</td>
+          <td>${l.timeLabel}<br/><small style="color:var(--muted);">${l.gapLabel}</small></td>
+          <td>
+            ${l.distance}م — ${l.inside ? `<span class="badge badge-ok">داخل النطاق</span>` : `<span class="badge badge-err">خارج النطاق</span>`}<br/>
+            <a href="https://www.google.com/maps?q=${l.lat},${l.lng}" target="_blank" style="font-size:0.8rem;">خريطة</a>
+          </td>
+          <td>
+            <div>${l.uniformSelf}</div>
+            <span class="badge ${l.supervisorReview.includes("مخالفة") ? "badge-err" : l.supervisorReview.includes("مطابق") ? "badge-ok" : "badge-warn"}">${l.supervisorReview}</span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAdmin() {
+      document.getElementById("pitchLatInput").value = state.pitch.lat;
+      document.getElementById("pitchLngInput").value = state.pitch.lng;
+      document.getElementById("pitchRadiusInput").value = state.pitch.radiusMeters;
+
+      const tbody = document.getElementById("adminLogsBody");
+      if (!state.logs.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد سجلات متابعة حتى الآن</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.logs.map(l => `
+        <tr>
+          <td><img class="thumb" src="${l.photo}" alt="صورة" /></td>
+          <td><strong>${l.empName}</strong><br/><small style="color:var(--muted);">${l.empRole}</small></td>
+          <td><strong>${l.type}</strong><br/><span>${l.stepNote}</span></td>
+          <td>${l.timeLabel}<br/><small style="color:var(--muted);">${l.gapLabel}</small></td>
+          <td>
+            ${l.distance}م (${l.inside ? "داخل النطاق" : "خارج النطاق"})<br/>
+            <a href="https://www.google.com/maps?q=${l.lat},${l.lng}" target="_blank" style="font-size:0.8rem;">فتح GPS</a>
+          </td>
+          <td>
+            <div>${l.uniformSelf}</div>
+            <span class="badge ${l.supervisorReview.includes("مخالفة") ? "badge-err" : l.supervisorReview.includes("مطابق") ? "badge-ok" : "badge-warn"}">${l.supervisorReview}</span>
+          </td>
+          <td class="no-print" style="display:flex; flex-direction:column; gap:5px;">
+            <button class="btn-ok" onclick="reviewUniform('${l.id}', 'مطابق للزي الرسمي')">مطابق</button>
+            <button class="btn-err" onclick="reviewUniform('${l.id}', 'مخالفة زي')">مخالفة</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function exportCSV() {
+      const headers = ["الموظف", "الدور", "النوع", "الخطوة", "الوقت", "المسافة_متر", "داخل_النطاق", "الزي_الموظف", "تقييم_المشرف", "Lat", "Lng"];
+      const rows = state.logs.map(l => [
+        l.empName, l.empRole, l.type, l.stepNote, l.timeLabel, l.distance,
+        l.inside ? "نعم" : "لا", l.uniformSelf, l.supervisorReview, l.lat, l.lng
+      ]);
+      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `club-staff-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function populateEmployeeSelects() {
+      const empSel = document.getElementById("empSelect");
+      const prevId = empSel.value;
+      empSel.innerHTML = state.employees
+        .map(e => `<option value="${e.id}">${e.name} — ${e.role}</option>`)
+        .join("");
+      if (prevId && state.employees.some(e => e.id === prevId)) empSel.value = prevId;
+
+      const surSel = document.getElementById("surpriseTargetSelect");
+      surSel.innerHTML =
+        `<option value="ALL">جميع موظفي النادي</option>` +
+        state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+
+      renderEmployeeLogs();
+    }
+
+    function renderEmployeeView() {
+      populateEmployeeSelects();
+      updateGPSDisplay();
+      checkSurpriseBanner();
+    }
+
+    populateEmployeeSelects();
+    refreshGPS(false);
+    checkSurpriseBanner();
+  </script>
+</body>
+</html>
