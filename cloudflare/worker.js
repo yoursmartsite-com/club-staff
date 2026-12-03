@@ -200,6 +200,16 @@ async function route(request, env) {
       await putDoc(env,"worker_locations",user.localId,point);
       return json({success:true,saved:true,updatedAt:point.updatedAt});
     }
+    if (url.pathname === "/api/admin/employees/list") {
+      const admin = await requireAdmin(request,env);
+      const token = await serviceToken(env);
+      const q = await fetch(FIRESTORE_BASE + ":runQuery", {method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({structuredQuery:{from:[{collectionId:"employees"}],where:{fieldFilter:{field:{fieldPath:"managerUid"},op:"EQUAL",value:{stringValue:admin.uid}}},orderBy:[{field:{fieldPath:"createdAt"},direction:"DESCENDING"}],limit:500}})});
+      const data = await q.json();
+      const employees = (Array.isArray(data)?data:[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),...decodeDoc(x.document)}))
+        .map(({nationalId,...safe})=>safe);
+      return json({success:true,employees});
+    }
     if (url.pathname === "/api/admin/locations") {
       const admin = await requireAdmin(request,env);
       const token = await serviceToken(env);
