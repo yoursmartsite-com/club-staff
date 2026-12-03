@@ -388,6 +388,21 @@
       </div>
       <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button id="adminLogoutButton" class="btn-err hidden" onclick="adminLogout()">تسجيل خروج المشرف</button></div>
       <div id="adminDashboardContent" class="hidden">
+      <div class="card" id="employeeGpsCard">
+        <h2>مواقع الموظفين على الخريطة</h2>
+        <p style="color:var(--muted);margin-bottom:12px">اختر اسم الموظف لعرض آخر موقع GPS مسجل له من سجلات الحضور والمتابعة.</p>
+        <div class="grid-2">
+          <div>
+            <div id="gpsEmployeeList" style="display:grid;gap:8px"></div>
+            <div id="gpsEmployeeInfo" class="stat" style="margin-top:12px">اختر موظفًا لعرض بيانات موقعه.</div>
+          </div>
+          <div>
+            <div id="staffGpsMap" style="height:340px;border-radius:12px;border:1px solid var(--border);background:#e2e8f0;overflow:hidden"></div>
+            <p style="font-size:.78rem;color:var(--muted);margin-top:8px">الموقع المعروض هو آخر موقع محفوظ مع سجل الموظف، وليس تتبعًا مباشرًا أثناء إغلاق التطبيق.</p>
+          </div>
+        </div>
+      </div>
+
       <div class="card no-print">
         <h2>إطلاق تصوير مفاجئ للزي الرسمي وإعدادات الملعب</h2>
         <div class="grid-2">
@@ -472,6 +487,8 @@
 
   <div id="toastBox" class="toast hidden"></div>
 
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script>
@@ -997,10 +1014,78 @@
       `).join("");
     }
 
+    let staffGpsMap = null;
+    let staffGpsMarker = null;
+    let selectedGpsEmployeeId = "";
+
+    function renderEmployeeGpsPanel() {
+      const list = document.getElementById("gpsEmployeeList");
+      if (!list) return;
+      const employees = state.employees || [];
+      list.innerHTML = employees.map(emp => {
+        const last = state.logs.find(log => log.empId === emp.id && Number.isFinite(Number(log.lat)) && Number.isFinite(Number(log.lng)));
+        const active = selectedGpsEmployeeId === emp.id;
+        return `<button type="button" class="btn-light" style="text-align:right;border:1px solid var(--border);background:${active ? "#dbeafe" : "#f8fafc"}" onclick="selectGpsEmployee('${emp.id}')">
+          <strong>${escapeGpsText(emp.name)}</strong><br><small>${last ? "آخر موقع محفوظ: " + new Date(last.timestamp).toLocaleString("ar-EG") : "لا يوجد موقع مسجل بعد"}</small>
+        </button>`;
+      }).join("") || '<p>لا يوجد موظفون مسجلون.</p>';
+      if (!selectedGpsEmployeeId && employees.length) selectedGpsEmployeeId = employees[0].id;
+      if (selectedGpsEmployeeId) showGpsEmployee(selectedGpsEmployeeId);
+      if (!employees.length) document.getElementById("gpsEmployeeInfo").textContent = "لا يوجد موظفون.";
+      setTimeout(initStaffGpsMap, 80);
+    }
+
+    function escapeGpsText(value) {
+      return String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+
+    function selectGpsEmployee(id) {
+      selectedGpsEmployeeId = id;
+      renderEmployeeGpsPanel();
+    }
+
+    function showGpsEmployee(id) {
+      const emp = state.employees.find(item => item.id === id);
+      const last = state.logs.find(log => log.empId === id && Number.isFinite(Number(log.lat)) && Number.isFinite(Number(log.lng)));
+      const info = document.getElementById("gpsEmployeeInfo");
+      if (!emp || !last) {
+        info.innerHTML = emp ? '<strong>' + escapeGpsText(emp.name) + '</strong><br>لم يسجل الموظف موقع GPS حتى الآن.' : 'اختر موظفًا.';
+        return;
+      }
+      info.innerHTML = '<strong>' + escapeGpsText(emp.name) + '</strong><br>' +
+        escapeGpsText(emp.role) + '<br>آخر تحديث: ' + new Date(last.timestamp).toLocaleString("ar-EG") +
+        '<br>الدقة التقريبية: ' + escapeGpsText(last.accuracy || "غير متاحة") + ' متر' +
+        '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(last.lat + "," + last.lng) + '">فتح الموقع في خرائط Google</a>';
+      if (staffGpsMap && Number.isFinite(Number(last.lat)) && Number.isFinite(Number(last.lng))) {
+        const point = [Number(last.lat), Number(last.lng)];
+        staffGpsMap.setView(point, 17);
+        if (staffGpsMarker) staffGpsMarker.setLatLng(point);
+        else staffGpsMarker = L.marker(point).addTo(staffGpsMap);
+        staffGpsMarker.bindPopup(escapeGpsText(emp.name)).openPopup();
+      }
+    }
+
+    function initStaffGpsMap() {
+      const el = document.getElementById("staffGpsMap");
+      if (!el || !window.L) return;
+      if (!staffGpsMap) {
+        staffGpsMap = L.map(el).setView([Number(state.pitch.lat), Number(state.pitch.lng)], 15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(staffGpsMap);
+        L.circle([Number(state.pitch.lat), Number(state.pitch.lng)], {
+          radius: Number(state.pitch.radiusMeters || 120), color: "#d97706", fillOpacity: 0.08
+        }).addTo(staffGpsMap);
+      }
+      staffGpsMap.invalidateSize();
+      if (selectedGpsEmployeeId) showGpsEmployee(selectedGpsEmployeeId);
+    }
+
     function renderAdmin() {
       document.getElementById("pitchLatInput").value = state.pitch.lat;
       document.getElementById("pitchLngInput").value = state.pitch.lng;
       document.getElementById("pitchRadiusInput").value = state.pitch.radiusMeters;
+      renderEmployeeGpsPanel();
 
       const tbody = document.getElementById("adminLogsBody");
       if (!state.logs.length) {
