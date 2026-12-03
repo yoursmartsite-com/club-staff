@@ -574,9 +574,16 @@
       document.getElementById("employeeAuthMessage").textContent = message || "";
     }
 
+    function normalizeNationalId(value) {
+      return String(value || "")
+        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+        .replace(/\\s+/g, "");
+    }
+
     function findEmployeeForAuth() {
-      const nationalId = document.getElementById("loginNationalId").value.trim();
-      if (!/^\\d{14}$/.test(nationalId)) {
+      const nationalId = normalizeNationalId(document.getElementById("loginNationalId").value);
+      if (!/^\d{14}$/.test(nationalId)) {
         setEmployeeAuthMessage("اكتب الرقم القومي كاملًا (14 رقمًا).");
         return null;
       }
@@ -934,9 +941,9 @@
     function addEmployee() {
       const name = document.getElementById("newEmpName").value.trim();
       const role = document.getElementById("newEmpRole").value.trim() || "موظف نادي";
-      const nationalId = document.getElementById("newEmpNationalId").value.trim();
+      const nationalId = normalizeNationalId(document.getElementById("newEmpNationalId").value);
       if (!name) return showToast("أدخل اسم الموظف أولاً");
-      if (!/^\\d{14}$/.test(nationalId)) return showToast("أدخل رقمًا قوميًّا صحيحًا مكوّنًا من 14 رقمًا");
+      if (!/^\d{14}$/.test(nationalId)) return showToast("أدخل رقمًا قوميًّا صحيحًا مكوّنًا من 14 رقمًا");
       if (state.employees.some(e => e.nationalId === nationalId)) return showToast("الرقم القومي مسجل لموظف آخر");
 
       state.employees.push({ id: "emp_" + Date.now(), name, role, nationalId, passwordHash: "" });
