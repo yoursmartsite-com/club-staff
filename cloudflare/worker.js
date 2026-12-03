@@ -116,7 +116,11 @@ async function requireAdmin(request, env) {
   }
   return {uid:user.localId, email:user.email || "", role:admin.role};
 }
-async function sha256Hex(value) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");\n}\nfunction makeCode() {
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
+}
+function makeCode() {
   return String(1000 + Math.floor(Math.random()*9000));
 }
 function employeeEmail(code) { return `worker-${code}@clubstaff.invalid`; }
@@ -146,8 +150,9 @@ async function route(request, env) {
       const role = String(body.role || "موظف نادي").trim();
       const nationalId = String(body.nationalId || "").replace(/\D/g,"");
       if (!name || !/^\d{14}$/.test(nationalId)) return json({success:false,message:"الاسم والرقم القومي المكوّن من 14 رقمًا مطلوبان"},400);
+      const nationalIdHash = await sha256Hex(nationalId);
       const duplicate = await fsRequest(env, `:runQuery`, {method:"POST",body:JSON.stringify({structuredQuery:{
-        from:[{collectionId:"employees"}],where:{fieldFilter:{field:{fieldPath:"nationalId"},op:"EQUAL",value:{stringValue:nationalId}}},limit:1
+        from:[{collectionId:"worker_codes"}],where:{fieldFilter:{field:{fieldPath:"nationalIdHash"},op:"EQUAL",value:{stringValue:nationalIdHash}}},limit:1
       }})});
       if (duplicate.body?.length) return json({success:false,message:"الرقم القومي مسجل بالفعل"},409);
       let code, codeDoc;
@@ -157,8 +162,8 @@ async function route(request, env) {
       }
       if (!codeDoc) return json({success:false,message:"تعذر إنشاء كود فريد، حاول مرة أخرى"},500);
       const id = crypto.randomUUID();
-      await putDoc(env,"employees",id,{name,role,nationalId,jobCode:code,active:true,activated:false,managerUid:admin.uid,createdAt:Date.now()});
-      await putDoc(env,"worker_codes",code,{employeeId:id,nationalId,activated:false,active:true,managerUid:admin.uid});
+      await putDoc(env,"employees",id,{name,role,jobCode:code,active:true,activated:false,managerUid:admin.uid,createdAt:Date.now()});
+      await putDoc(env,"worker_codes",code,{employeeId:id,nationalIdHash,activated:false,active:true,managerUid:admin.uid});
       return json({success:true,employee:{id,name,role,jobCode:code,activated:false}});
     }
     if (url.pathname === "/api/employee/activate") {
@@ -167,7 +172,8 @@ async function route(request, env) {
       const password = String(body.password || "");
       if (!/^\d{4}$/.test(code) || !/^\d{14}$/.test(nationalId) || password.length < 8) return json({success:false,message:"راجع الكود والرقم القومي وكلمة المرور (8 أحرف على الأقل)"},400);
       const mapping = await getDoc(env,"worker_codes",code);
-      if (!mapping || !mapping.active || mapping.nationalId !== nationalId) return json({success:false,message:"بيانات التفعيل غير صحيحة"},401);
+      const nationalIdHash = await sha256Hex(nationalId);
+      if (!mapping || !mapping.active || mapping.nationalIdHash !== nationalIdHash) return json({success:false,message:"بيانات التفعيل غير صحيحة"},401);
       if (mapping.activated) return json({success:false,message:"الحساب مفعل بالفعل، ادخل بالكود وكلمة المرور"},409);
       const email = employeeEmail(code);
       const account = await authPost(env,"accounts:signUp",{email,password,returnSecureToken:true});
