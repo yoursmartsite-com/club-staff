@@ -116,7 +116,7 @@ async function requireAdmin(request, env) {
   }
   return {uid:user.localId, email:user.email || "", role:admin.role};
 }
-function makeCode() {
+async function sha256Hex(value) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");\n}\nfunction makeCode() {
   return String(1000 + Math.floor(Math.random()*9000));
 }
 function employeeEmail(code) { return `worker-${code}@clubstaff.invalid`; }
@@ -173,7 +173,7 @@ async function route(request, env) {
       const account = await authPost(env,"accounts:signUp",{email,password,returnSecureToken:true});
       await putDoc(env,"worker_codes",code,{...mapping,activated:true,uid:account.localId});
       const employee = await getDoc(env,"employees",mapping.employeeId);
-      await putDoc(env,"employees",mapping.employeeId,{...employee,activated:true,uid:account.localId,nationalId});
+      await putDoc(env,"employees",mapping.employeeId,{...employee,activated:true,uid:account.localId});
       return json({success:true,idToken:account.idToken,refreshToken:account.refreshToken,expiresIn:account.expiresIn,
         employee:{id:mapping.employeeId,name:employee.name,role:employee.role,jobCode:code}});
     }
