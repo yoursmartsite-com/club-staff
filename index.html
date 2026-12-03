@@ -455,6 +455,26 @@
         <button class="btn-ok" onclick="addEmployee()">إضافة الموظف</button>
       </div>
 
+      <div class="card" id="employeeRegistryCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <h2>العمال المسجلون بالرقم القومي</h2>
+            <p style="color:var(--muted);font-size:.88rem">قائمة العمال الذين أضافهم المشرف، مع حالة تفعيل حساب كل عامل.</p>
+          </div>
+          <span class="badge badge-ok" id="registeredEmployeesCount">0 عامل</span>
+        </div>
+        <div class="form-group" style="max-width:420px;margin-top:12px">
+          <label for="employeeRegistrySearch">بحث بالاسم أو الرقم القومي</label>
+          <input id="employeeRegistrySearch" type="search" placeholder="اكتب الاسم أو الرقم القومي..." oninput="renderEmployeeRegistry()" />
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>اسم العامل</th><th>الرقم القومي</th><th>القسم / الوظيفة</th><th>حالة الحساب</th></tr></thead>
+            <tbody id="employeeRegistryBody"><tr><td colspan="4" style="text-align:center;color:var(--muted)">لا يوجد عمال مسجلون بالرقم القومي حتى الآن.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <h2>سجل المتابعة الشامل وتقييم الزي الرسمي</h2>
@@ -1081,11 +1101,39 @@
       if (selectedGpsEmployeeId) showGpsEmployee(selectedGpsEmployeeId);
     }
 
+    function renderEmployeeRegistry() {
+      const tbody = document.getElementById("employeeRegistryBody");
+      if (!tbody) return;
+      const query = normalizeNationalId(document.getElementById("employeeRegistrySearch")?.value || "").toLowerCase();
+      const registered = (state.employees || []).filter(emp => /^\\d{14}$/.test(normalizeNationalId(emp.nationalId)));
+      const filtered = registered.filter(emp => {
+        const name = String(emp.name || "").toLowerCase();
+        const nationalId = normalizeNationalId(emp.nationalId);
+        return !query || name.includes(query) || nationalId.includes(query);
+      });
+      document.getElementById("registeredEmployeesCount").textContent = registered.length + " عامل";
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">' +
+          (registered.length ? "لا توجد نتائج مطابقة للبحث." : "لا يوجد عمال مسجلون بالرقم القومي حتى الآن.") +
+          '</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(emp => `
+        <tr>
+          <td><strong>${escapeGpsText(emp.name)}</strong></td>
+          <td dir="ltr" style="text-align:right;font-variant-numeric:tabular-nums">${escapeGpsText(normalizeNationalId(emp.nationalId))}</td>
+          <td>${escapeGpsText(emp.role || "موظف نادي")}</td>
+          <td><span class="badge ${emp.passwordHash ? "badge-ok" : "badge-warn"}">${emp.passwordHash ? "فعّل كلمة المرور" : "لم يفعّل الحساب بعد"}</span></td>
+        </tr>
+      `).join("");
+    }
+
     function renderAdmin() {
       document.getElementById("pitchLatInput").value = state.pitch.lat;
       document.getElementById("pitchLngInput").value = state.pitch.lng;
       document.getElementById("pitchRadiusInput").value = state.pitch.radiusMeters;
       renderEmployeeGpsPanel();
+      renderEmployeeRegistry();
 
       const tbody = document.getElementById("adminLogsBody");
       if (!state.logs.length) {
