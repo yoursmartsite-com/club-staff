@@ -1105,7 +1105,7 @@
       const tbody = document.getElementById("employeeRegistryBody");
       if (!tbody) return;
       const query = normalizeNationalId(document.getElementById("employeeRegistrySearch")?.value || "").toLowerCase();
-      const registered = (state.employees || []).filter(emp => /^\\d{14}$/.test(normalizeNationalId(emp.nationalId)));
+      const registered = (state.employees || []).filter(emp => /^\d{14}$/.test(normalizeNationalId(emp.nationalId)));
       const filtered = registered.filter(emp => {
         const name = String(emp.name || "").toLowerCase();
         const nationalId = normalizeNationalId(emp.nationalId);
