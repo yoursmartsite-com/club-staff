@@ -10,5 +10,4 @@ workers_dev = true
 binding = "MEDIA_BUCKET"
 bucket_name = "nexus-social-media"
 
-[vars]
-MEDIA_PUBLIC_URL = "https://YOUR-R2-PUBLIC-DOMAIN"
+# Set MEDIA_PUBLIC_URL in Cloudflare Worker Variables after enabling the R2 public domain.
