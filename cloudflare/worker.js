@@ -269,9 +269,9 @@ async function route(request,env) {
     }
 
     if(method==="GET"&&path==="/api/social/channels"){
-      await mustUser(request,env);
+      const {auth}=await mustUser(request,env);
       const channels=(await listDocs(env,"social_channels",200)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-      return json({success:true,channels:channels.map(c=>({...c,poll:c.poll?{question:c.poll.question,options:(c.poll.options||[]).map(o=>({label:o.label,votes:(o.voters||[]).length})),votedIndex:(c.poll.options||[]).findIndex(o=>(o.voters||[]).includes((request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"")))}:null}))});
+      return json({success:true,channels:channels.map(c=>({...c,poll:c.poll?{question:c.poll.question,options:(c.poll.options||[]).map(o=>({label:o.label,votes:(o.voters||[]).length})),votedIndex:(c.poll.options||[]).findIndex(o=>(o.voters||[]).includes(auth.localId))}:null}))});
     }
     if(method==="POST"&&path==="/api/social/channels"){
       const {auth,profile}=await mustUser(request,env),name=safeText(body.name,70),folder=safeText(body.folder,30),text=safeText(body.text,1500);
