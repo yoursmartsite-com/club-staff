@@ -76,6 +76,10 @@ async function putDoc(env,collection,id,data) {
   const r=await fsRequest(env,`/${collection}/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({fields:encodeFields(data)})});
   return r.body;
 }
+async function deleteDoc(env,collection,id) {
+  const r=await fsRequest(env,`/${collection}/${encodeURIComponent(id)}`,{method:"DELETE"});
+  return r.status===200||r.status===204||r.status===404;
+}
 async function listDocs(env,collection,limit=100) {
   const r=await fsRequest(env,":runQuery",{method:"POST",body:JSON.stringify({structuredQuery:{from:[{collectionId:collection}],limit}})});
   return (Array.isArray(r.body)?r.body:[]).filter(x=>x.document).map(x=>decodeDoc(x.document));
@@ -318,18 +322,23 @@ async function route(request,env) {
     if(method==="GET"&&path==="/api/social/messages"){
       const {auth}=await mustUser(request,env),chatId=safeText(url.searchParams.get("chatId"),100),chat=await getDoc(env,"social_chats",chatId);
       if(!chat||(chat.members||[]).indexOf(auth.localId)<0)return json({success:false,message:"غير مصرح بهذه المحادثة"},403);
-      const messages=(await listDocs(env,"social_messages",500)).filter(m=>m.chatId===chatId).sort((a,b)=>a.createdAt-b.createdAt);
+      const allMessages=(await listDocs(env,"social_messages",500)).filter(m=>m.chatId===chatId);
+      const now=Date.now(),expired=allMessages.filter(m=>m.mediaType==="image"&&m.expiresAt&&Number(m.expiresAt)<=now);
+      await Promise.all(expired.map(m=>deleteDoc(env,"social_messages",m.id).catch(()=>false)));
+      const messages=allMessages.filter(m=>!(m.mediaType==="image"&&m.expiresAt&&Number(m.expiresAt)<=now)).sort((a,b)=>a.createdAt-b.createdAt);
       return json({success:true,messages});
     }
     if(method==="POST"&&path==="/api/social/messages"){
       const {auth,profile}=await mustUser(request,env),chatId=safeText(body.chatId,100),text=safeText(body.text,4000);
       const audioUrl=safeText(body.audioUrl,1000),imageUrl=safeText(body.imageUrl,1000),durationSeconds=Math.max(0,Math.min(120,Number(body.durationSeconds)||0));
+      const requestedExpiry=Number(body.expirySeconds)||0,allowedExpiry=[10,60,3600,86400];
+      const expirySeconds=imageUrl&&allowedExpiry.includes(requestedExpiry)?requestedExpiry:0;
       if(!text&&!audioUrl&&!imageUrl)return json({success:false,message:"اكتب رسالة أو أرفق ملفاً"},400);
       if(audioUrl&&!/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(audioUrl))return json({success:false,message:"رابط الرسالة الصوتية غير صالح"},400);
       if(imageUrl&&!/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(imageUrl))return json({success:false,message:"رابط الصورة غير صالح"},400);
       const chat=await getDoc(env,"social_chats",chatId);
       if(!chat||(chat.members||[]).indexOf(auth.localId)<0)return json({success:false,message:"غير مصرح بهذه المحادثة"},403);
-      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text,imageUrl:imageUrl||"",audioUrl:audioUrl||"",mediaType:audioUrl?"audio":imageUrl?"image":"text",durationSeconds,createdAt:Date.now(),readBy:[auth.localId]};
+      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text,imageUrl:imageUrl||"",audioUrl:audioUrl||"",mediaType:audioUrl?"audio":imageUrl?"image":"text",durationSeconds,expiresAt:expirySeconds?Date.now()+expirySeconds*1000:0,createdAt:Date.now(),readBy:[auth.localId]};
       await putDoc(env,"social_messages",id,message);
       const preview=audioUrl?"🎤 رسالة صوتية":imageUrl?"📷 صورة":text;
       await putDoc(env,"social_chats",chatId,{...chat,lastMessage:preview.slice(0,120),updatedAt:Date.now()});
