@@ -136,7 +136,7 @@ async function route(request,env) {
       if(file.size>5*1024*1024)return json({success:false,message:"حجم الصورة يجب ألا يتجاوز 5 ميجابايت"},413);
       const key="social/"+auth.localId+"/"+crypto.randomUUID()+"."+ext;
       await env.MEDIA_BUCKET.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000"},customMetadata:{ownerUid:auth.localId}});
-      const base=String(env.MEDIA_PUBLIC_URL).replace(/\\/$/,"");
+      const base=String(env.MEDIA_PUBLIC_URL).replace(/\/$/,"");
       const publicUrl=base+"/"+key.split("/").map(encodeURIComponent).join("/");
       return json({success:true,url:publicUrl,key});
     }catch(error){return json({success:false,message:error.message||"تعذر رفع الصورة"},500);}
