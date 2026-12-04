@@ -771,30 +771,37 @@
 
       <!-- 6. حسابي -->
       <section id="tab-profile" class="tab-panel hidden">
-        <div class="card">
-          <h2 style="margin-bottom: 14px;">الملف الشخصي والنسخ الاحتياطي</h2>
-          <div style="display: grid; gap: 12px; max-width: 520px;">
-            <div>
-              <label class="muted">الاسم الظاهر</label>
-              <input id="profileNameInput" type="text" />
-            </div>
-            <div>
-              <label class="muted">رقم الموبايل لمزامنة الأصدقاء</label>
-              <input id="profilePhoneInput" type="tel" autocomplete="tel" placeholder="+20 10xxxxxxxx" />
-            </div>
-            <div>
-              <label class="muted">النبذة التعريفية</label>
-              <textarea id="profileBioInput"></textarea>
-            </div>
-            <div class="row" style="justify-content: flex-start;">
-              <button class="btn" onclick="saveProfile()">حفظ التعديلات</button>
-              <button class="btn secondary" onclick="exportBackup()">⬇️ تصدير نسخة JSON</button>
-              <label class="btn secondary" style="cursor: pointer;">
-                ⬆️ استيراد نسخة
-                <input type="file" accept=".json" hidden onchange="importBackup(event)" />
-              </label>
-            </div>
+        <div class="profile-page">
+          <div class="profile-hero card"><div class="profile-hero-top">
+            <div class="profile-avatar-wrap"><img id="profileAvatarPreview" class="profile-avatar" alt="الصورة الشخصية"/><label class="profile-avatar-edit" title="تغيير الصورة"><svg class="line-icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><input type="file" accept="image/*" hidden onchange="handleProfileAvatar(event)"/></label></div>
+            <div class="profile-hero-info"><h2 id="profileDisplayName">حسابي</h2><div class="muted" id="profileDisplayUsername">عضو في Nexus</div><span class="profile-status"><i></i> حساب نشط</span></div>
+          </div><p class="muted profile-hint">إدارة بياناتك وخصوصيتك وإعدادات حسابك من مكان واحد.</p></div>
+          <div class="card profile-card"><div class="profile-section-head"><h3>👤 البيانات الشخصية</h3><span class="muted">ملفك على Nexus</span></div>
+            <div class="profile-form-grid">
+              <label>الاسم الظاهر<input id="profileNameInput" type="text" maxlength="50" placeholder="اسمك الظاهر"/></label>
+              <label>اسم المستخدم<input id="profileUsernameInput" type="text" readonly/></label>
+              <label>رقم الهاتف<input id="profilePhoneInput" type="tel" autocomplete="tel" placeholder="+20 10xxxxxxxx"/></label>
+              <label class="profile-bio-field">النبذة التعريفية<textarea id="profileBioInput" maxlength="240" placeholder="اكتب نبذة قصيرة عنك..."></textarea></label>
+            </div><div class="profile-buttons"><button class="btn" onclick="saveProfile()">حفظ التعديلات</button></div>
           </div>
+          <div class="card profile-card"><div class="profile-section-head"><h3>🔒 الخصوصية والأمان</h3></div><div class="profile-link-list">
+            <button class="profile-link" onclick="moreGo('people')"><span class="profile-link-icon" style="color:#22c55e">♧</span><span><b>الأصدقاء وطلبات الصداقة</b><small>البحث عن الأصدقاء وإدارة الطلبات</small></span><span class="profile-chevron">‹</span></button>
+            <button class="profile-link" onclick="switchTab('people');setTimeout(()=>document.getElementById('nearbyResults')?.scrollIntoView({behavior:'smooth',block:'center'}),180)"><span class="profile-link-icon" style="color:#06b6d4">◎</span><span><b>الأشخاص القريبون</b><small>إدارة مشاركة موقعك الاختيارية</small></span><span class="profile-chevron">‹</span></button>
+            <button class="profile-link" onclick="showToast('حدد جمهور كل منشور عند النشر: عام أو الأصدقاء أو أنا فقط')"><span class="profile-link-icon" style="color:#a78bfa">◉</span><span><b>خصوصية المنشورات</b><small>اختيار جمهور كل منشور قبل نشره</small></span><span class="profile-chevron">‹</span></button>
+            <button class="profile-link" onclick="switchTab('notifications')"><span class="profile-link-icon" style="color:#f97316">♢</span><span><b>الإشعارات</b><small>عرض إشعارات حسابك</small></span><span class="profile-chevron">‹</span></button>
+            <button class="profile-link" onclick="requestSocialPasswordReset()"><span class="profile-link-icon" style="color:#eab308">⌑</span><span><b>إعادة تعيين كلمة المرور</b><small>إرسال رابط إعادة التعيين إلى بريدك</small></span><span class="profile-chevron">‹</span></button>
+          </div></div>
+          <div class="card profile-card"><div class="profile-section-head"><h3>⚙️ إعدادات التطبيق</h3></div><div class="profile-settings-grid">
+            <button class="profile-setting" onclick="toggleTheme()"><span style="color:#eab308">☼</span> تغيير المظهر</button>
+            <button class="profile-setting" onclick="toggleSound()"><span style="color:#38bdf8">♫</span> إعداد الصوت</button>
+            <button class="profile-setting" onclick="openLockModal()"><span style="color:#a78bfa">▣</span> قفل التطبيق</button>
+            <button class="profile-setting" onclick="switchTab('saved')"><span style="color:#f59e0b">▤</span> المحفوظات</button>
+          </div></div>
+          <div class="card profile-card"><div class="profile-section-head"><h3>💾 النسخ الاحتياطي والجلسة</h3></div><div class="profile-buttons">
+            <button class="btn secondary" onclick="exportBackup()">تصدير نسخة احتياطية</button>
+            <label class="btn secondary" style="cursor:pointer">استيراد نسخة احتياطية<input type="file" accept=".json" hidden onchange="importBackup(event)"/></label>
+            <button class="btn danger" onclick="logoutSocial()">تسجيل الخروج</button>
+          </div></div>
         </div>
       </section>
     </main>
@@ -1072,6 +1079,10 @@
         document.getElementById("profileNameInput").value = state.profile.name;
         document.getElementById("profileBioInput").value = state.profile.bio;
         document.getElementById("profilePhoneInput").value = state.profile.phone||"";
+        document.getElementById("profileUsernameInput").value=state.profile.username?"@"+state.profile.username:"غير محدد";
+        document.getElementById("profileDisplayName").textContent=state.profile.name||"حسابي";
+        document.getElementById("profileDisplayUsername").textContent=state.profile.username?"@"+state.profile.username:"عضو في Nexus";
+        const avatar=document.getElementById("profileAvatarPreview");avatar.src=state.profile.avatar||"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#334155"/><circle cx="50" cy="38" r="18" fill="#94a3b8"/><path d="M15 95c3-23 17-34 35-34s32 11 35 34" fill="#94a3b8"/></svg>');
       }
       renderCurrentTab();
     }
@@ -1870,8 +1881,25 @@
   window.saveProfile=async function() {
     try {
       const data=await api("/api/social/profile",{method:"POST",body:JSON.stringify({name:$("profileNameInput").value.trim(),bio:$("profileBioInput").value.trim(),phone:$("profilePhoneInput").value.trim()})});
-      state.profile={...state.profile,...data.profile};saveState();showToast("تم حفظ الملف الشخصي على الحساب");
+      state.profile={...state.profile,...data.profile};saveState();$("profileDisplayName").textContent=state.profile.name;$("profileDisplayUsername").textContent=state.profile.username?"@"+state.profile.username:"عضو في Nexus";showToast("تم حفظ الملف الشخصي على الحساب");
     } catch(error){showToast(error.message);}
+  };
+  window.handleProfileAvatar=async function(event){
+    const file=event.target.files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/")){showToast("اختر صورة صحيحة");event.target.value="";return;}
+    if(file.size>5*1024*1024){showToast("حجم الصورة يجب ألا يتجاوز 5 ميجابايت");event.target.value="";return;}
+    try{showToast("جارٍ رفع الصورة الشخصية...");const form=new FormData();form.append("file",file);
+      const response=await fetch(API_BASE+"/api/social/upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});
+      const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"تعذر رفع الصورة");
+      const data=await api("/api/social/profile",{method:"POST",body:JSON.stringify({name:$("profileNameInput").value.trim()||state.profile.name,bio:$("profileBioInput").value.trim(),phone:$("profilePhoneInput").value.trim(),avatar:result.url})});
+      state.profile={...state.profile,...data.profile};saveState();$("profileAvatarPreview").src=result.url;showToast("تم تحديث الصورة الشخصية");
+    }catch(error){showToast(error.message);}finally{event.target.value="";}
+  };
+  window.requestSocialPasswordReset=async function(){
+    const email=prompt("اكتب البريد الإلكتروني المسجل في حسابك لإرسال رابط إعادة تعيين كلمة المرور:");
+    if(!email||!email.trim())return;
+    try{const result=await api("/api/social/forgot-password",{method:"POST",body:JSON.stringify({email:email.trim()})});showToast(result.message||"تم إرسال طلب إعادة التعيين");}
+    catch(error){showToast(error.message);}
   };
   window.clearNotifications=async function() {
     try {
