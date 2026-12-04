@@ -106,6 +106,16 @@ async function mustUser(request,env) {
   return {auth,profile:profile||{uid:auth.localId,name:auth.displayName||auth.email?.split("@")[0]||"عضو",username:"",bio:"",avatar:""}};
 }
 function safeText(value,max=2000){return String(value||"").trim().slice(0,max);}
+async function canViewPost(env,post,viewerUid){
+  if(!post)return false;
+  if(post.authorUid===viewerUid||post.visibility==="public")return true;
+  if(post.visibility==="private")return false;
+  if(post.visibility==="friends"){
+    const friendship=await getDoc(env,"social_friendships",[viewerUid,post.authorUid].sort().join("_"));
+    return Boolean(friendship);
+  }
+  return false;
+}
 async function notify(env,toUid,type,text,actorUid){
   if(!toUid||toUid===actorUid)return;
   const id=crypto.randomUUID();
@@ -173,6 +183,7 @@ async function route(request,env) {
     if(method==="POST"&&path==="/api/social/posts/like"){
       const {auth}=await mustUser(request,env),id=safeText(body.postId,100);
       const post=await getDoc(env,"social_posts",id);if(!post)return json({success:false,message:"المنشور غير موجود"},404);
+      if(!await canViewPost(env,post,auth.localId))return json({success:false,message:"لا يمكنك التفاعل مع هذا المنشور"},403);
       const likes=Array.isArray(post.likes)?post.likes:[];
       const next=likes.includes(auth.localId)?likes.filter(x=>x!==auth.localId):[...likes,auth.localId];
       await putDoc(env,"social_posts",id,{...post,likes:next,updatedAt:Date.now()});
@@ -183,6 +194,7 @@ async function route(request,env) {
       const {auth,profile}=await mustUser(request,env),postId=safeText(body.postId,100),text=safeText(body.text,1000);
       if(!text)return json({success:false,message:"اكتب تعليقاً"},400);
       const post=await getDoc(env,"social_posts",postId);if(!post)return json({success:false,message:"المنشور غير موجود"},404);
+      if(!await canViewPost(env,post,auth.localId))return json({success:false,message:"لا يمكنك التعليق على هذا المنشور"},403);
       const id=crypto.randomUUID(),comment={postId,authorUid:auth.localId,authorName:profile.name,text,createdAt:Date.now()};
       await putDoc(env,"social_comments",id,comment);
       await putDoc(env,"social_posts",postId,{...post,commentsCount:(post.commentsCount||0)+1,updatedAt:Date.now()});
@@ -193,11 +205,7 @@ async function route(request,env) {
       const {auth}=await mustUser(request,env),postId=safeText(url.searchParams.get("postId"),100);
       const post=await getDoc(env,"social_posts",postId);
       if(!post)return json({success:false,message:"المنشور غير موجود"},404);
-      if(post.visibility==="private"&&post.authorUid!==auth.localId)return json({success:false,message:"هذا المنشور خاص"},403);
-      if(post.visibility==="friends"&&post.authorUid!==auth.localId){
-        const friendship=await getDoc(env,"social_friendships",[auth.localId,post.authorUid].sort().join("_"));
-        if(!friendship)return json({success:false,message:"هذا المنشور للأصدقاء فقط"},403);
-      }
+      if(!await canViewPost(env,post,auth.localId))return json({success:false,message:"ليس لديك إذن لعرض تعليقات هذا المنشور"},403);
       const comments=(await listDocs(env,"social_comments",500)).filter(c=>c.postId===postId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
       return json({success:true,comments});
     }
@@ -349,8 +357,13 @@ export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin")||"",headers=cors(origin,env);
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+    const length=Number(request.headers.get("Content-Length")||0);
+    if(length>65536)return json({success:false,message:"حجم الطلب أكبر من المسموح"},413,headers);
     const response=await route(request,env),out=new Headers(response.headers);
     for(const [k,v] of Object.entries(headers))out.set(k,v);
+    out.set("X-Content-Type-Options","nosniff");
+    out.set("Referrer-Policy","strict-origin-when-cross-origin");
+    out.set("Cache-Control","no-store");
     return new Response(response.body,{status:response.status,headers:out});
   }
 };
