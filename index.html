@@ -568,7 +568,10 @@
       </button>
       <button class="nav-item" data-tab="chats" onclick="switchTab('chats')">
         <span>💬 المحادثات</span>
-        <span class="platform-tag tag-wa">واتساب</span>
+        <span class="platform-tag tag-wa">رسائل</span>
+      </button>
+      <button class="nav-item" data-tab="people" onclick="switchTab('people')">
+        <span>👥 الأصدقاء</span>
       </button>
       <button class="nav-item" data-tab="channels" onclick="switchTab('channels')">
         <span>📢 القنوات</span>
@@ -655,6 +658,20 @@
               </form>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- البحث عن الأصدقاء -->
+      <section id="tab-people" class="tab-panel hidden">
+        <div class="card">
+          <h2 style="margin-bottom:8px">اكتشف الأعضاء</h2>
+          <p class="muted" style="margin-bottom:14px">ابحث باسم المستخدم وأرسل طلب صداقة للتواصل وبدء محادثة خاصة.</p>
+          <div class="row"><input id="peopleSearch" type="text" placeholder="اسم المستخدم أو الاسم..." style="flex:1"><button class="btn" onclick="searchPeople()">بحث</button></div>
+          <div id="peopleResults" style="display:grid;gap:10px;margin-top:14px"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3 style="margin-bottom:12px">طلبات الصداقة الواردة</h3>
+          <div id="friendRequests" style="display:grid;gap:10px"></div>
         </div>
       </section>
 
@@ -1668,5 +1685,30 @@
   document.querySelector(".top-actions")?.appendChild(logoutButton);
 })();
 </script>
-</body>
+<script>
+window.searchPeople=async function(){
+ const box=document.getElementById("peopleResults"),q=document.getElementById("peopleSearch").value.trim();
+ if(!q){box.textContent="اكتب اسماً أو اسم مستخدم للبحث.";return;}
+ box.textContent="جارٍ البحث...";
+ try{
+  const data=await api("/api/social/people?q="+encodeURIComponent(q.replace(/^@/,"")));
+  box.innerHTML=data.people.map(p=>'<div class="row card"><div><strong>'+esc(p.name)+'</strong><div class="muted">@'+esc(p.username)+'</div><div class="muted">'+esc(p.bio||"")+'</div></div><button class="btn" onclick="sendFriendRequest(\''+esc(p.uid)+'\')">إضافة صديق</button></div>').join("")||'<p class="muted">لم يتم العثور على أعضاء.</p>';
+ }catch(e){box.textContent=e.message;}
+};
+window.sendFriendRequest=async function(uid){
+ try{await api("/api/social/friends/request",{method:"POST",body:JSON.stringify({toUid:uid})});showToast("تم إرسال طلب الصداقة");}
+ catch(e){showToast(e.message);}
+};
+window.loadFriendRequests=async function(){
+ const box=document.getElementById("friendRequests");if(!box)return;
+ try{
+  const data=await api("/api/social/requests");
+  box.innerHTML=data.requests.map(r=>'<div class="row"><strong>'+esc(r.fromName||"عضو")+'</strong><div><button class="btn" onclick="respondFriend(\''+esc(r.id)+'\',\'accept\')">قبول</button> <button class="btn secondary" onclick="respondFriend(\''+esc(r.id)+'\',\'reject\')">رفض</button></div></div>').join("")||'<p class="muted">لا توجد طلبات جديدة.</p>';
+ }catch(e){box.textContent=e.message;}
+};
+window.respondFriend=async function(id,action){
+ try{await api("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
+ catch(e){showToast(e.message);}
+};
+</script></body>
 </html>
