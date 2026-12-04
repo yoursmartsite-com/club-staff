@@ -300,11 +300,7 @@ async function route(request,env) {
       if(samePending)return json({success:true,message:"طلب الصداقة مُرسل بالفعل، في انتظار الرد"});
       const reversePending=[reverseDirection,legacy].find(r=>r&&r.status==="pending"&&r.fromUid===toUid&&r.toUid===auth.localId);
       if(reversePending){
-        await putDoc(env,"social_friendships",pairId,{members:[auth.localId,toUid],createdAt:Date.now()});
-        await putDoc(env,"social_friend_requests",reversePending.id||reverseId,{...reversePending,status:"accepted",updatedAt:Date.now()});
-        await notify(env,toUid,"friend_accept","تم قبول طلب الصداقة المتبادل",auth.localId);
-        await notify(env,auth.localId,"friend_accept","تمت إضافة "+(target.name||"المستخدم")+" إلى أصدقائك",toUid);
-        return json({success:true,message:"كان هذا المستخدم قد أرسل لك طلباً؛ تمت إضافة الصداقة للطرفين"});
+        return json({success:true,message:"هذا المستخدم أرسل لك طلب صداقة بالفعل؛ افتح الطلبات الواردة واقبله إذا كنت ترغب"});
       }
       await putDoc(env,"social_friend_requests",directedId,{fromUid:auth.localId,toUid,status:"pending",fromName:profile.name,createdAt:Date.now()});
       await notify(env,toUid,"friend_request","أرسل لك "+profile.name+" طلب صداقة",auth.localId);
