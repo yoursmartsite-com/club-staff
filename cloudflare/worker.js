@@ -159,7 +159,8 @@ async function route(request,env) {
     if(method==="POST"&&path==="/api/social/forgot-password"){
       const email=safeText(body.email,160).toLowerCase();
       if(!/^\S+@\S+\.\S+$/.test(email))return json({success:false,message:"أدخل البريد الإلكتروني الصحيح"},400);
-      await authPost(env,"accounts:sendOobCode",{requestType:"PASSWORD_RESET",email});
+      try{await authPost(env,"accounts:sendOobCode",{requestType:"PASSWORD_RESET",email});}
+      catch(error){if(!/الحساب غير موجود|EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(error.message||""))throw error;}
       return json({success:true,message:"إذا كان البريد مسجلاً فسيصلك رابط إعادة تعيين كلمة المرور"});
     }
     if(method==="POST"&&path==="/api/social/login"){
@@ -369,7 +370,8 @@ async function route(request,env) {
     return json({success:false,message:"المسار غير موجود"},404);
   } catch(e) {
     const msg=e.message||"حدث خطأ في الخادم";
-    return json({success:false,message:msg},/سجّل الدخول|جلسة الدخول|كلمة المرور غير صحيحة|الحساب غير موجود/.test(msg)?401:500);
+    const status=/سجّل الدخول|جلسة الدخول|كلمة المرور غير صحيحة|البريد أو كلمة المرور|الحساب غير موجود/.test(msg)?401:/مسجل بالفعل|مستخدم بالفعل/.test(msg)?409:/غير صحيح|ضعيفة/.test(msg)?400:500;
+    return json({success:false,message:msg},status);
   }
 }
 export default {
