@@ -110,7 +110,7 @@ async function mustUser(request,env) {
   return {auth,profile:profile||{uid:auth.localId,name:auth.displayName||auth.email?.split("@")[0]||"عضو",username:"",bio:"",avatar:""}};
 }
 function safeText(value,max=2000){return String(value||"").trim().slice(0,max);}
-async function hashPhone(value){const n=String(value||"").replace(/[^0-9+]/g,"");const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function hashPhone(value){let n=String(value||"").replace(/[^0-9+]/g,"");if(n.startsWith("00"))n="+"+n.slice(2);if(!n.startsWith("+")){n=n.replace(/\D/g,"");if(n.startsWith("20"))n="+"+n;else if(n.startsWith("0"))n="+20"+n.slice(1);else if(/^1[0125]\d{8}$/.test(n))n="+20"+n;}const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function distanceKm(a,b,c,d){const r=x=>x*Math.PI/180,v=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(v));}
 async function canViewPost(env,post,viewerUid){
   if(!post)return false;
