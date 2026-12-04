@@ -353,7 +353,7 @@ async function route(request,env) {
       const {profile}=await mustUser(request,env);return json({success:true,profile});
     }
     if(method==="POST"&&path==="/api/social/profile"){
-      const {auth,profile}=await mustUser(request,env),name=safeText(body.name,50),bio=safeText(body.bio,240),avatar=safeText(body.avatar,1800);
+      const {auth,profile}=await mustUser(request,env),name=safeText(body.name,50),bio=safeText(body.bio,240),avatar=safeText(body.avatar??profile.avatar??"",1800);
       if(name.length<2)return json({success:false,message:"الاسم يجب أن يكون حرفين على الأقل"},400);
       const next={...profile,name,bio,avatar,updatedAt:Date.now()};
       await putDoc(env,"social_users",auth.localId,next);return json({success:true,profile:next});
