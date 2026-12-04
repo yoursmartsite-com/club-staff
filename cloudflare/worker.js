@@ -374,8 +374,8 @@ export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin")||"",headers=cors(origin,env);
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
-    const length=Number(request.headers.get("Content-Length")||0);
-    if(length>65536)return json({success:false,message:"حجم الطلب أكبر من المسموح"},413,headers);
+    const length=Number(request.headers.get("Content-Length")||0),uploadRequest=new URL(request.url).pathname==="/api/social/upload";
+    if(length>(uploadRequest?5.5*1024*1024:65536))return json({success:false,message:"حجم الطلب أكبر من المسموح"},413,headers);
     const response=await route(request,env),out=new Headers(response.headers);
     for(const [k,v] of Object.entries(headers))out.set(k,v);
     out.set("X-Content-Type-Options","nosniff");
