@@ -267,6 +267,35 @@ async function route(request,env) {
       await putDoc(env,"social_notifications",id,{...item,read:true});
       return json({success:true});
     }
+
+    if(method==="GET"&&path==="/api/social/channels"){
+      await mustUser(request,env);
+      const channels=(await listDocs(env,"social_channels",200)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      return json({success:true,channels:channels.map(c=>({...c,poll:c.poll?{question:c.poll.question,options:(c.poll.options||[]).map(o=>({label:o.label,votes:(o.voters||[]).length})),votedIndex:(c.poll.options||[]).findIndex(o=>(o.voters||[]).includes((request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"")))}:null}))});
+    }
+    if(method==="POST"&&path==="/api/social/channels"){
+      const {auth,profile}=await mustUser(request,env),name=safeText(body.name,70),folder=safeText(body.folder,30),text=safeText(body.text,1500);
+      if(name.length<2)return json({success:false,message:"اكتب اسم القناة"},400);
+      const id=crypto.randomUUID(),channel={ownerUid:auth.localId,ownerName:profile.name,name,folder:folder||"مجتمع",text,createdAt:Date.now(),poll:null};
+      await putDoc(env,"social_channels",id,channel);return json({success:true,channel:{id,...channel}});
+    }
+    if(method==="POST"&&path==="/api/social/channels/poll"){
+      const {auth}=await mustUser(request,env),channelId=safeText(body.channelId,100),question=safeText(body.question,300),options=(Array.isArray(body.options)?body.options:[]).map(x=>safeText(x,120)).filter(Boolean).slice(0,6);
+      const channel=await getDoc(env,"social_channels",channelId);
+      if(!channel||channel.ownerUid!==auth.localId)return json({success:false,message:"صاحب القناة فقط يمكنه إنشاء الاستطلاع"},403);
+      if(!question||options.length<2)return json({success:false,message:"أدخل سؤالاً وخيارين على الأقل"},400);
+      const poll={question,options:options.map(label=>({label,voters:[]})),createdAt:Date.now()};
+      await putDoc(env,"social_channels",channelId,{...channel,poll});return json({success:true});
+    }
+    if(method==="POST"&&path==="/api/social/channels/vote"){
+      const {auth}=await mustUser(request,env),channelId=safeText(body.channelId,100),index=Number(body.index);
+      const channel=await getDoc(env,"social_channels",channelId);
+      if(!channel?.poll||!Number.isInteger(index)||index<0||index>=channel.poll.options.length)return json({success:false,message:"اختيار الاستطلاع غير صالح"},400);
+      const options=channel.poll.options.map((o,i)=>({...o,voters:(o.voters||[]).filter(uid=>uid!==auth.localId)}));
+      options[index].voters.push(auth.localId);
+      await putDoc(env,"social_channels",channelId,{...channel,poll:{...channel.poll,options}});
+      return json({success:true});
+    }
     if(method==="GET"&&path==="/api/social/me"){
       const {profile}=await mustUser(request,env);return json({success:true,profile});
     }
