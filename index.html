@@ -1596,6 +1596,7 @@
     if (state.pinCode) {
       document.getElementById("lockScreen").classList.add("open");
     }
+    window.switchTab = switchTab;
   </script>
 
 <script>
@@ -1945,7 +1946,7 @@ window.loadFriendRequests=async function(){
   box.innerHTML=data.requests.map(r=>'<div class="row"><strong>'+window.socialEsc(r.fromName||"عضو")+'</strong><div><button class="btn" onclick="respondFriend(\''+window.socialEsc(r.id)+'\',\'accept\')">قبول</button> <button class="btn secondary" onclick="respondFriend(\''+window.socialEsc(r.id)+'\',\'reject\')">رفض</button></div></div>').join("")||'<p class="muted">لا توجد طلبات جديدة.</p>';
  }catch(e){box.textContent=e.message;}
 };
-const originalSwitchTab=window.switchTab;
+const originalSwitchTab=(typeof window.switchTab==="function")?window.switchTab:((tab)=>switchTab(tab));
 window.socialCurrentTab="feed";
 window.switchTab=function(tab){window.socialCurrentTab=tab;if(tab==="notifications")window.clearNotifications();originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
 window.respondFriend=async function(id,action){
