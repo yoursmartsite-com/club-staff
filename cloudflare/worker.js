@@ -323,17 +323,18 @@ async function route(request,env) {
     }
     if(method==="POST"&&path==="/api/social/messages"){
       const {auth,profile}=await mustUser(request,env),chatId=safeText(body.chatId,100),text=safeText(body.text,4000);
-      const audioUrl=safeText(body.audioUrl,1000),durationSeconds=Math.max(0,Math.min(120,Number(body.durationSeconds)||0));
-      if(!text&&!audioUrl)return json({success:false,message:"اكتب رسالة أو أرسل تسجيلاً صوتياً"},400);
+      const audioUrl=safeText(body.audioUrl,1000),imageUrl=safeText(body.imageUrl,1000),durationSeconds=Math.max(0,Math.min(120,Number(body.durationSeconds)||0));
+      if(!text&&!audioUrl&&!imageUrl)return json({success:false,message:"اكتب رسالة أو أرفق ملفاً"},400);
       if(audioUrl&&!/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(audioUrl))return json({success:false,message:"رابط الرسالة الصوتية غير صالح"},400);
+      if(imageUrl&&!/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(imageUrl))return json({success:false,message:"رابط الصورة غير صالح"},400);
       const chat=await getDoc(env,"social_chats",chatId);
       if(!chat||(chat.members||[]).indexOf(auth.localId)<0)return json({success:false,message:"غير مصرح بهذه المحادثة"},403);
-      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text, audioUrl:audioUrl||"",mediaType:audioUrl?"audio":"text",durationSeconds,createdAt:Date.now(),readBy:[auth.localId]};
+      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text,imageUrl:imageUrl||"",audioUrl:audioUrl||"",mediaType:audioUrl?"audio":imageUrl?"image":"text",durationSeconds,createdAt:Date.now(),readBy:[auth.localId]};
       await putDoc(env,"social_messages",id,message);
-      const preview=audioUrl?"🎤 رسالة صوتية":text;
+      const preview=audioUrl?"🎤 رسالة صوتية":imageUrl?"📷 صورة":text;
       await putDoc(env,"social_chats",chatId,{...chat,lastMessage:preview.slice(0,120),updatedAt:Date.now()});
       const recipient=(chat.members||[]).find(x=>x!==auth.localId);
-      await notify(env,recipient,"message",audioUrl?"رسالة صوتية جديدة من "+profile.name:"رسالة جديدة من "+profile.name,auth.localId);
+      await notify(env,recipient,"message",audioUrl?"رسالة صوتية جديدة من "+profile.name:imageUrl?"صورة جديدة من "+profile.name:"رسالة جديدة من "+profile.name,auth.localId);
       return json({success:true,message:{id,...message}});
     }
     if(method==="GET"&&path==="/api/social/requests"){
