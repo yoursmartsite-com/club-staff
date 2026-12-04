@@ -1750,7 +1750,7 @@ window.loadFriendRequests=async function(){
  }catch(e){box.textContent=e.message;}
 };
 const originalSwitchTab=window.switchTab;
-window.switchTab=function(tab){originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();if(tab==="notifications")window.clearNotifications();};
+window.switchTab=function(tab){if(tab==="notifications")window.clearNotifications();originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
