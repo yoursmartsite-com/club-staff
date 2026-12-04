@@ -122,6 +122,12 @@ async function route(request,env) {
       await putDoc(env,"social_users",account.localId,profile);
       return json({success:true,idToken:account.idToken,refreshToken:account.refreshToken,expiresIn:account.expiresIn,profile});
     }
+    if(method==="POST"&&path==="/api/social/forgot-password"){
+      const email=safeText(body.email,160).toLowerCase();
+      if(!/^\S+@\S+\.\S+$/.test(email))return json({success:false,message:"أدخل البريد الإلكتروني الصحيح"},400);
+      await authPost(env,"accounts:sendOobCode",{requestType:"PASSWORD_RESET",email});
+      return json({success:true,message:"إذا كان البريد مسجلاً فسيصلك رابط إعادة تعيين كلمة المرور"});
+    }
     if(method==="POST"&&path==="/api/social/login"){
       const email=safeText(body.email,160).toLowerCase(),password=String(body.password||"");
       const account=await authPost(env,"accounts:signInWithPassword",{email,password,returnSecureToken:true});
@@ -148,6 +154,13 @@ async function route(request,env) {
       const id=crypto.randomUUID(),post={authorUid:auth.localId,authorName:profile.name,text,image,visibility,likes:[],commentsCount:0,createdAt:Date.now(),updatedAt:Date.now()};
       await putDoc(env,"social_posts",id,post);
       return json({success:true,post:{id,...post,author:profile.name,likedByMe:false}});
+    }
+    if(method==="POST"&&path==="/api/social/posts/delete"){
+      const {auth}=await mustUser(request,env),id=safeText(body.postId,100),post=await getDoc(env,"social_posts",id);
+      if(!post)return json({success:false,message:"المنشور غير موجود"},404);
+      if(post.authorUid!==auth.localId)return json({success:false,message:"لا يمكنك حذف منشور شخص آخر"},403);
+      await fsRequest(env,`/social_posts/${encodeURIComponent(id)}`,{method:"DELETE"});
+      return json({success:true});
     }
     if(method==="POST"&&path==="/api/social/posts/like"){
       const {auth}=await mustUser(request,env),id=safeText(body.postId,100);
