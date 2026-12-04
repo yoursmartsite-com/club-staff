@@ -261,6 +261,22 @@ async function route(request,env) {
       const comments=(await listDocs(env,"social_comments",500)).filter(c=>c.postId===postId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
       return json({success:true,comments});
     }
+
+    if(method==="POST"&&path==="/api/social/contacts/match"){
+      const {auth}=await mustUser(request,env),hashes=[...new Set((Array.isArray(body.hashes)?body.hashes:[]).filter(x=>/^[a-f0-9]{64}$/i.test(String(x))).slice(0,2000))],set=new Set(hashes);
+      const users=await listDocs(env,"social_users",500),matches=users.filter(p=>(p.uid||p.id)!==auth.localId&&!p.disabled&&p.phoneHash&&set.has(p.phoneHash)).map(p=>({uid:p.uid||p.id,name:p.name,username:p.username,avatar:p.avatar}));
+      return json({success:true,matches});
+    }
+    if(method==="POST"&&path==="/api/social/nearby"){
+      const {auth,profile}=await mustUser(request,env);
+      if(body.enabled!==true){await putDoc(env,"social_users",auth.localId,{...profile,nearbyEnabled:false,nearbyLat:null,nearbyLng:null,nearbyAt:0});return json({success:true,nearby:[]});}
+      const lat=Number(body.latitude),lng=Number(body.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return json({success:false,message:"إحداثيات الموقع غير صحيحة"},400);
+      await putDoc(env,"social_users",auth.localId,{...profile,nearbyEnabled:true,nearbyLat:lat,nearbyLng:lng,nearbyAt:Date.now()});
+      const users=await listDocs(env,"social_users",500),now=Date.now();
+      const nearby=users.filter(p=>(p.uid||p.id)!==auth.localId&&p.nearbyEnabled&&now-Number(p.nearbyAt||0)<900000).map(p=>({uid:p.uid||p.id,name:p.name,distanceKm:distanceKm(lat,lng,Number(p.nearbyLat),Number(p.nearbyLng))})).filter(p=>p.distanceKm<=10).sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,50).map(p=>({...p,distanceKm:Math.max(.1,Math.round(p.distanceKm*10)/10)}));
+      return json({success:true,nearby});
+    }
     if(method==="GET"&&path==="/api/social/people"){
       await mustUser(request,env);
       const q=safeText(url.searchParams.get("q"),50).toLowerCase();
@@ -397,9 +413,9 @@ async function route(request,env) {
       const {profile}=await mustUser(request,env);return json({success:true,profile});
     }
     if(method==="POST"&&path==="/api/social/profile"){
-      const {auth,profile}=await mustUser(request,env),name=safeText(body.name,50),bio=safeText(body.bio,240),avatar=safeText(body.avatar??profile.avatar??"",1800);
+      const {auth,profile}=await mustUser(request,env),name=safeText(body.name,50),bio=safeText(body.bio,240),avatar=safeText(body.avatar??profile.avatar??"",1800),phone=safeText(body.phone??profile.phone??"",30);
       if(name.length<2)return json({success:false,message:"الاسم يجب أن يكون حرفين على الأقل"},400);
-      const next={...profile,name,bio,avatar,updatedAt:Date.now()};
+      const next={...profile,name,bio,avatar,phone,phoneHash:phone?await hashPhone(phone):"",updatedAt:Date.now()};
       await putDoc(env,"social_users",auth.localId,next);return json({success:true,profile:next});
     }
     if(method==="POST"&&path==="/api/social/report"){
