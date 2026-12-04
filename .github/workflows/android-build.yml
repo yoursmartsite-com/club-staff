@@ -66,11 +66,24 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Add Maven Central mirror
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in Path("android").rglob("*.gradle"):
+              s = p.read_text()
+              mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+              if "mavenCentral()" in s and mirror not in s:
+                  s = s.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+                  p.write_text(s)
+          PY
+
       - name: Build installable APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --refresh-dependencies
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
