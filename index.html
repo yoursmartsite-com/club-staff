@@ -1517,6 +1517,7 @@
   let socialToken = localStorage.getItem(TOKEN_KEY) || "";
   let authMode = "login";
   let refreshTimer = null;
+  let pendingPostImg = "";
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function api(path, options={}) {
@@ -1528,6 +1529,19 @@
     return data;
   }
   window.socialApi=api; window.socialEsc=esc; window.socialLoadChannels=loadChannels;
+  window.handlePostImage=async function(event){
+    const file=event.target.files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/")){showToast("اختر ملف صورة فقط");event.target.value="";return;}
+    if(file.size>5*1024*1024){showToast("حجم الصورة يجب ألا يتجاوز 5 ميجابايت");event.target.value="";return;}
+    const label=$("postImageName");label.textContent="جارٍ رفع الصورة...";
+    try{
+      const form=new FormData();form.append("file",file);
+      const response=await fetch(API_BASE+"/api/social/upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});
+      const result=await response.json();
+      if(!response.ok||!result.success)throw new Error(result.message||"تعذر رفع الصورة");
+      pendingPostImg=result.url;label.textContent="تم تجهيز الصورة للنشر ✓";showToast("تم رفع الصورة");
+    }catch(error){pendingPostImg="";label.textContent="";showToast(error.message);}
+  };
   function setAuthMode(mode) {
     authMode=mode;
     $("loginTab").classList.toggle("active",mode==="login");
