@@ -1579,11 +1579,7 @@
   async function loadFeed() {
     try {
       const data=await api("/api/social/feed");
-      const comments=await Promise.all(data.posts.slice(0,30).map(async p=>{
-        try{return [p.id,(await api("/api/social/comments?postId="+encodeURIComponent(p.id))).comments];}catch{return [p.id,[]];}
-      }));
-      const map=Object.fromEntries(comments);
-      state.posts=data.posts.map(p=>({...p,likes:(p.likes||[]).length||p.likesCount||0,liked:!!p.likedByMe,comments:(map[p.id]||[]).map(c=>c.authorName+": "+c.text),time:new Date(p.createdAt||Date.now()).toLocaleString("ar-EG"),img:p.image||""}));
+      state.posts=data.posts.map(p=>({...p,likes:(p.likes||[]).length||p.likesCount||0,liked:!!p.likedByMe,comments:(p.comments||[]).map(c=>c.authorName+": "+c.text),time:new Date(p.createdAt||Date.now()).toLocaleString("ar-EG"),img:p.image||""}));
       if(currentTab==="feed")renderPosts();
     } catch(error){showToast(error.message);if(/سجّل الدخول|انتهت جلسة/.test(error.message)){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
   }
