@@ -155,24 +155,17 @@ async function route(request,env) {
   }
   if(method==="POST"&&path==="/api/social/upload"){
     try{
-      const {auth}=await mustUser(request,env);
-      const form=await request.formData(),file=form.get("file");
-      if(!file||typeof file.arrayBuffer!=="function")return json({success:false,message:"اختر صورة أولاً"},400);
-      const allowed={"image/jpeg":true,"image/png":true,"image/webp":true,"image/gif":true};
-      if(!allowed[file.type])return json({success:false,message:"نوع الصورة غير مدعوم؛ استخدم JPG أو PNG أو WEBP أو GIF"},415);
-      if(file.size>5*1024*1024)return json({success:false,message:"حجم الصورة يجب ألا يتجاوز 5 ميجابايت"},413);
-      const cloud=env.CLOUDINARY_CLOUD_NAME||"g21wbsl1";
-      const preset=env.CLOUDINARY_UPLOAD_PRESET||"zein_rahaf_products";
-      const upload=new FormData();
-      upload.append("file",file,file.name||"social-upload");
-      upload.append("upload_preset",preset);
-      upload.append("folder","nexus-social/media");
-      upload.append("context","owner_uid="+auth.localId);
-      const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/image/upload",{method:"POST",body:upload});
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"فشل رفع الصورة إلى Cloudinary");
-      return json({success:true,url:result.secure_url,publicId:result.public_id,provider:"cloudinary"});
-    }catch(error){const message=error.message||"تعذر رفع الصورة";return json({success:false,message},/سجّل الدخول|جلسة الدخول/.test(message)?401:500);}
+      const {auth}=await mustUser(request,env),form=await request.formData(),file=form.get("file");
+      if(!file||typeof file.arrayBuffer!=="function")return json({success:false,message:"اختر ملفاً أولاً"},400);
+      const isVideo=String(file.type||"").startsWith("video/"),images=["image/jpeg","image/png","image/webp","image/gif"],videos=["video/mp4","video/webm","video/quicktime"];
+      if(!(isVideo?videos:images).includes(file.type))return json({success:false,message:"نوع الملف غير مدعوم"},415);
+      const limit=isVideo?30*1024*1024:8*1024*1024;if(file.size>limit)return json({success:false,message:isVideo?"الفيديو يجب ألا يتجاوز 30 ميجابايت":"الصورة يجب ألا تتجاوز 8 ميجابايت"},413);
+      const cloud=env.CLOUDINARY_CLOUD_NAME||"g21wbsl1",preset=env.CLOUDINARY_UPLOAD_PRESET||"zein_rahaf_products",upload=new FormData();
+      upload.append("file",file,file.name||"social-story");upload.append("upload_preset",preset);upload.append("folder","nexus-social/stories");upload.append("context","owner_uid="+auth.localId);
+      const resourceType=isVideo?"video":"image",response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/"+resourceType+"/upload",{method:"POST",body:upload}),result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"فشل رفع الوسائط إلى Cloudinary");
+      return json({success:true,url:result.secure_url,publicId:result.public_id,provider:"cloudinary",mediaType:resourceType});
+    }catch(error){const message=error.message||"تعذر رفع الملف";return json({success:false,message},/سجّل الدخول|جلسة الدخول/.test(message)?401:500);}
   }
   let body={};
   if(method==="POST"){try{body=await request.json();}catch{return json({success:false,message:"بيانات الطلب غير صالحة"},400);}}
@@ -325,17 +318,17 @@ async function route(request,env) {
       return json({success:true,friends:users.filter(u=>ids.includes(u.uid||u.id)).map(u=>({uid:u.uid||u.id,name:u.name,username:u.username,avatar:u.avatar}))});
     }
     if(method==="POST"&&path==="/api/social/stories"){
-      const {auth,profile}=await mustUser(request,env),text=safeText(body.text,1000),image=safeText(body.image,1800);
-      if(!text&&!image)return json({success:false,message:"أضف نصاً أو صورة للقصة"},400);
-      const id=crypto.randomUUID(),story={authorUid:auth.localId,authorName:profile.name,text,image,createdAt:Date.now(),expiresAt:Date.now()+86400000};
-      await putDoc(env,"social_stories",id,story);
-      return json({success:true,story:{id,...story}});
+      const {auth,profile}=await mustUser(request,env),text=safeText(body.text,1000),mediaUrl=safeText(body.mediaUrl||body.image,1800),mediaType=["image","video"].includes(body.mediaType)?body.mediaType:(mediaUrl?"image":"text");
+      if(!text&&!mediaUrl)return json({success:false,message:"أضف كتابة أو صورة أو فيديو للقصة"},400);
+      if(mediaUrl&&!/^https:\/\//i.test(mediaUrl))return json({success:false,message:"رابط الوسائط غير آمن"},400);
+      const id=crypto.randomUUID(),story={authorUid:auth.localId,authorName:profile.name,text,image:mediaType==="image"?mediaUrl:"",mediaUrl,mediaType,createdAt:Date.now(),expiresAt:Date.now()+86400000};
+      await putDoc(env,"social_stories",id,story);return json({success:true,story:{id,...story}});
     }
     if(method==="GET"&&path==="/api/social/stories"){
       const {auth}=await mustUser(request,env),users=await listDocs(env,"social_users",500);
       const byId=Object.fromEntries(users.map(u=>[u.uid||u.id,u]));
       const stories=(await listDocs(env,"social_stories",300)).filter(s=>(s.expiresAt||0)>Date.now()).sort((a,b)=>b.createdAt-a.createdAt);
-      return json({success:true,stories:stories.map(s=>({...s,author:byId[s.authorUid]?.name||s.authorName||"عضو"}))});
+      return json({success:true,stories:stories.map(s=>({...s,author:byId[s.authorUid]?.name||s.authorName||"عضو",authorAvatar:byId[s.authorUid]?.avatar||""}))});
     }
     if(method==="GET"&&path==="/api/social/chats"){
       const {auth}=await mustUser(request,env),all=await listDocs(env,"social_chats",300);
