@@ -592,7 +592,7 @@
       <h1>Nexus Social Pro</h1>
       <p class="muted">مساحتك الاجتماعية — تواصل وشارك بأمان</p>
       <div class="auth-tabs"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="registerTab" type="button">إنشاء حساب</button></div>
-      <form id="socialAuthForm">
+      <form id="socialAuthForm" novalidate>
         <div id="registerFields" class="hidden">
           <label for="authName">الاسم الظاهر</label><input id="authName" type="text" autocomplete="name" placeholder="اسمك" />
           <label for="authUsername">اسم المستخدم</label><input id="authUsername" type="text" autocomplete="username" placeholder="مثال: ibrahim_01" />
@@ -1702,17 +1702,29 @@
     }
   };
   async function authenticate(event) {
-    event.preventDefault(); $("authSubmit").disabled=true; $("authError").textContent="جارٍ الاتصال...";
+    if(event){event.preventDefault();event.stopPropagation();}
+    const submit=$("authSubmit"),errorBox=$("authError");
+    if(submit.disabled)return;
+    const email=$("authEmail").value.trim(),password=$("authPassword").value;
+    errorBox.style.display="block";
+    if(!email){errorBox.textContent="اكتب البريد الإلكتروني أولاً";$("authEmail").focus();return;}
+    if(email.indexOf("@")<1||email.lastIndexOf(".")<email.indexOf("@")+2){errorBox.textContent="صيغة البريد الإلكتروني غير صحيحة";$("authEmail").focus();return;}
+    if(!password){errorBox.textContent="اكتب كلمة المرور أولاً";$("authPassword").focus();return;}
+    if(authMode==="register"&&(!$("authName").value.trim()||!$("authUsername").value.trim())){errorBox.textContent="اكتب الاسم واسم المستخدم";return;}
+    submit.disabled=true;submit.textContent="جارٍ تسجيل الدخول...";
+    errorBox.textContent="جارٍ الاتصال...";
     try {
-      const payload={email:$("authEmail").value.trim(),password:$("authPassword").value};
+      const payload={email,password};
       const path=authMode==="register"?"/api/social/register":"/api/social/login";
       if(authMode==="register"){payload.name=$("authName").value.trim();payload.username=$("authUsername").value.trim();payload.phone=$("authPhone").value.trim();}
       const result=await api(path,{method:"POST",body:JSON.stringify(payload)});
+      if(!result.idToken||!result.profile)throw new Error("استجابة تسجيل الدخول غير مكتملة. حاول مرة أخرى.");
       socialToken=result.idToken;localStorage.setItem(TOKEN_KEY,socialToken);
       await enterApp(result.profile);
-    } catch(error) {$("authError").textContent=error.message;}
-    finally {$("authSubmit").disabled=false;}
+    } catch(error) {errorBox.textContent=error?.message||"تعذر تسجيل الدخول. حاول مرة أخرى.";}
+    finally {submit.disabled=false;submit.textContent=authMode==="register"?"إنشاء الحساب":"دخول إلى المنصة";}
   }
+
   function lockApp(message="") {
     document.body.classList.add("social-locked");
     $("socialAuth").classList.remove("hidden");
