@@ -345,61 +345,58 @@
       border-top: 1px solid var(--border);
     }
 
-    /* تبويب المحادثات */
-    .chat-layout {
-      display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 16px;
-      min-height: 540px;
-    }
-
-    .chat-item {
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .chat-item:hover, .chat-item.active {
-      background: var(--surface-2);
-      border-color: var(--border);
-    }
-
-    .messages-box {
-      height: 360px;
-      overflow-y: auto;
-      padding: 14px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin: 12px 0;
-    }
-
-    .bubble {
-      max-width: 75%;
-      padding: 10px 13px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .bubble.me {
-      align-self: flex-start;
-      background: rgba(99, 102, 241, 0.22);
-      border-color: rgba(99, 102, 241, 0.45);
-    }
-
-    .bubble img {
-      max-width: 220px;
-      border-radius: 10px;
-      margin-top: 6px;
-      display: block;
-      cursor: zoom-in;
+    /* واجهة محادثات مستوحاة من واتساب */
+    #tab-chats { padding: 0; }
+    #tab-chats > .chat-shell { padding: 0; overflow: hidden; background: #0b141a; border: 1px solid #26343d; }
+    .chat-layout { display: grid; grid-template-columns: 340px minmax(0,1fr); gap: 0; height: min(76vh,760px); min-height: 560px; direction: ltr; background: #0b141a; }
+    .chat-sidebar { direction: rtl; background: #111b21; border-right: 1px solid #26343d; display: flex; flex-direction: column; min-width: 0; }
+    .chat-sidebar-head { padding: 16px; background: #202c33; display:flex; align-items:center; justify-content:space-between; gap:10px; color:#e9edef; }
+    .chat-sidebar-head h2 { font-size:18px; }
+    .chat-search { padding: 10px 12px; border-bottom:1px solid #26343d; }
+    .chat-search input { width:100%; border:0; outline:0; border-radius:9px; padding:11px 14px; background:#202c33; color:#e9edef; }
+    .chat-contacts { overflow-y:auto; flex:1; }
+    .chat-item { direction:rtl; display:flex; align-items:center; gap:12px; padding:13px 14px; min-height:76px; border:0; border-bottom:1px solid rgba(134,150,160,.12); border-radius:0; cursor:pointer; color:#e9edef; transition:background .15s; }
+    .chat-item:hover,.chat-item.active { background:#202c33; border-color:transparent; }
+    .chat-avatar { flex:0 0 48px; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(145deg,#176b5b,#2a9d82); color:#fff; font-size:19px; font-weight:800; }
+    .chat-item-copy { min-width:0; flex:1; }
+    .chat-item-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .chat-item-top strong { font-size:14px; font-weight:650; }
+    .chat-item-time { color:#8696a0; font-size:11px; white-space:nowrap; }
+    .chat-item-preview { color:#8696a0; font-size:12px; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .chat-main { direction:rtl; display:flex; flex-direction:column; min-width:0; background:#0b141a; position:relative; }
+    .chat-main-head { min-height:66px; padding:10px 16px; display:flex; align-items:center; gap:12px; background:#202c33; color:#e9edef; border-bottom:1px solid #26343d; }
+    .chat-main-head .chat-avatar { width:42px; height:42px; flex-basis:42px; font-size:16px; }
+    .chat-head-info { flex:1; min-width:0; }
+    .chat-head-info strong { display:block; font-size:15px; }
+    .chat-head-info small { display:block; color:#aebac1; margin-top:3px; }
+    .chat-back { display:none; border:0; background:transparent; color:#e9edef; font-size:24px; cursor:pointer; padding:4px 7px; }
+    .messages-box { flex:1; min-height:0; height:auto; overflow-y:auto; padding:22px clamp(12px,4vw,42px); display:flex; flex-direction:column; gap:8px; margin:0; border-radius:0; background-color:#0b141a; background-image:radial-gradient(rgba(134,150,160,.09) .8px,transparent .8px); background-size:18px 18px; }
+    .chat-empty { margin:auto; text-align:center; color:#aebac1; line-height:1.9; max-width:300px; }
+    .bubble { position:relative; max-width:min(76%,520px); min-width:90px; padding:8px 11px 6px; border:0; border-radius:9px; background:#202c33; color:#e9edef; font-size:14px; line-height:1.55; box-shadow:0 1px 1px rgba(0,0,0,.18); overflow-wrap:anywhere; }
+    .bubble:not(.me) { align-self:flex-start; border-top-right-radius:3px; }
+    .bubble.me { align-self:flex-end; background:#005c4b; border:0; color:#e9edef; border-top-left-radius:3px; }
+    .bubble-time { display:block; text-align:left; color:#b6c8c2; font-size:10px; margin-top:4px; }
+    .bubble img { max-width:min(260px,100%); border-radius:7px; margin-top:6px; display:block; cursor:zoom-in; }
+    .bubble audio { display:block; width:min(260px,100%); max-width:100%; margin-top:5px; }
+    .chat-compose-wrap { padding:10px 14px; background:#202c33; border-top:1px solid #26343d; }
+    .chat-compose { display:flex; align-items:center; gap:9px; }
+    .chat-compose input[type=text] { flex:1; min-width:0; border:0; outline:0; border-radius:24px; padding:13px 17px; background:#2a3942; color:#e9edef; }
+    .chat-tool-btn { width:44px; height:44px; flex:0 0 44px; border:0; border-radius:50%; background:#2a3942; color:#d1d7db; font-size:20px; cursor:pointer; display:grid; place-items:center; }
+    .chat-send-btn { width:44px; height:44px; flex:0 0 44px; border:0; border-radius:50%; background:#00a884; color:#062d25; font-size:18px; font-weight:800; cursor:pointer; }
+    .chat-send-btn:disabled,.chat-tool-btn:disabled { opacity:.5; cursor:not-allowed; }
+    #voiceStatus { color:#aebac1; padding:4px 8px 0; }
+    @media(max-width:760px) {
+      #tab-chats > .chat-shell { border-radius:0; border-left:0; border-right:0; }
+      .chat-layout { display:block; height:calc(100dvh - 150px); min-height:480px; }
+      .chat-sidebar,.chat-main { height:100%; }
+      .chat-main { display:none; }
+      .chat-layout.chat-open .chat-sidebar { display:none; }
+      .chat-layout.chat-open .chat-main { display:flex; }
+      .chat-back { display:inline-block; }
+      .chat-item { min-height:72px; }
+      .messages-box { padding:16px 12px; }
+      .bubble { max-width:86%; }
+      .chat-compose-wrap { padding:8px; }
     }
 
     /* استطلاعات الرأي */
@@ -632,38 +629,36 @@
 
       <!-- 2. المحادثات -->
       <section id="tab-chats" class="tab-panel hidden">
-        <div class="card">
-          <div class="row" style="margin-bottom: 14px;">
-            <h2>المحادثات الفورية</h2>
-            <button class="btn" onclick="createNewChat()">+ محادثة جديدة</button>
-          </div>
-          <div class="chat-layout">
-            <div id="chatContacts" style="display: flex; flex-direction: column; gap: 8px;"></div>
-            <div style="display: flex; flex-direction: column;">
-              <div class="row" style="padding-bottom: 10px; border-bottom: 1px solid var(--border);">
-                <div>
-                  <strong id="activeChatName">اختر محادثة</strong>
-                  <div id="activeChatStatus" class="muted">متصل الآن</div>
-                </div>
-                <div style="display: flex; gap: 8px;">
-                  <span class="muted">المكالمات قريباً</span>
-                </div>
+        <div class="card chat-shell">
+          <div class="chat-layout" id="chatLayout">
+            <aside class="chat-sidebar">
+              <div class="chat-sidebar-head">
+                <h2>المحادثات</h2>
+                <button class="chat-tool-btn" onclick="createNewChat()" title="محادثة جديدة">＋</button>
               </div>
-
-              <div id="messagesBox" class="messages-box"></div>
-
-              <form class="row" onsubmit="sendChatMessage(event)">
-                <label class="btn secondary" style="cursor: pointer;">
-                  📎
-                  <input id="chatImageInput" type="file" accept="image/*" hidden onchange="sendChatImage(event)" />
-                </label>
-                <input id="chatInput" type="text" placeholder="اكتب رسالتك..." style="flex: 1;" />
-                <button id="voiceRecordBtn" class="btn secondary" type="button" onclick="toggleVoiceRecording()" title="تسجيل رسالة صوتية">🎙️</button>
-                <button class="btn" type="submit">إرسال</button>
-              </form>
-              <div id="voiceStatus" class="muted" style="font-size:12px;min-height:18px;margin-top:6px"></div>
-              </form>
-            </div>
+              <div class="chat-search"><input id="chatSearch" type="search" placeholder="ابحث في المحادثات..." oninput="renderChatList()" /></div>
+              <div id="chatContacts" class="chat-contacts"></div>
+            </aside>
+            <section class="chat-main">
+              <header class="chat-main-head">
+                <button class="chat-back" onclick="closeMobileChat()" aria-label="رجوع">‹</button>
+                <div id="activeChatAvatar" class="chat-avatar">N</div>
+                <div class="chat-head-info">
+                  <strong id="activeChatName">اختر محادثة</strong>
+                  <small id="activeChatStatus">رسائلك الخاصة</small>
+                </div>
+              </header>
+              <div id="messagesBox" class="messages-box"><div class="chat-empty">اختار محادثة من القائمة وابدأ الكلام 👋</div></div>
+              <div class="chat-compose-wrap">
+                <form class="chat-compose" onsubmit="sendChatMessage(event)">
+                  <label class="chat-tool-btn" title="إرفاق صورة">＋<input id="chatImageInput" type="file" accept="image/*" hidden onchange="sendChatImage(event)" /></label>
+                  <input id="chatInput" type="text" placeholder="اكتب رسالة..." autocomplete="off" />
+                  <button id="voiceRecordBtn" class="chat-tool-btn" type="button" onclick="toggleVoiceRecording()" title="تسجيل رسالة صوتية">🎙</button>
+                  <button class="chat-send-btn" type="submit" aria-label="إرسال">➤</button>
+                </form>
+                <div id="voiceStatus" style="font-size:12px;min-height:18px"></div>
+              </div>
+            </section>
           </div>
         </div>
       </section>
@@ -1624,7 +1619,7 @@
   async function loadChats() {
     try {
       const data=await api("/api/social/chats");
-      state.chats=data.chats.map(c=>({id:c.id,name:c.memberNames?.[(c.members||[]).find(x=>x!==window.socialUid)]||"محادثة خاصة",status:"محادثة خاصة",messages:[]}));
+      state.chats=data.chats.map(c=>({id:c.id,name:c.memberNames?.[(c.members||[]).find(x=>x!==window.socialUid)]||"محادثة خاصة",status:"محادثة خاصة",lastMessage:c.lastMessage||"",updatedAt:c.updatedAt||c.createdAt||Date.now(),messages:[]}));
       if(!activeChatId||!state.chats.some(c=>c.id===activeChatId))activeChatId=state.chats[0]?.id||null;
       if(currentTab==="chats")renderChats();
     } catch(error){console.warn("chats",error);}
@@ -1686,22 +1681,46 @@
       await loadChats();activeChatId=result.chat.id;await renderChats();showToast("تم فتح المحادثة");
     } catch(error){showToast(error.message);}
   };
+  window.renderChatList=function(){
+    const contacts=$("chatContacts");if(!contacts)return;
+    const query=($("chatSearch")?.value||"").trim().toLowerCase();
+    const chats=state.chats.filter(c=>!query||String(c.name).toLowerCase().includes(query));
+    contacts.innerHTML=chats.map(c=>{
+      const initial=esc((c.name||"م").trim().slice(0,1));
+      const preview=esc(c.lastMessage||"ابدأ محادثة جديدة");
+      const time=c.updatedAt?new Date(c.updatedAt).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}):"";
+      return '<div class="chat-item '+(String(c.id)===String(activeChatId)?"active":"")+'" onclick="selectSocialChat(\''+esc(c.id)+'\')"><div class="chat-avatar">'+initial+'</div><div class="chat-item-copy"><div class="chat-item-top"><strong>'+esc(c.name)+'</strong><span class="chat-item-time">'+time+'</span></div><div class="chat-item-preview">'+preview+'</div></div></div>';
+    }).join("")||'<div class="chat-empty" style="padding:24px">لا توجد محادثات هنا.<br>ابدأ محادثة جديدة من زر ＋</div>';
+  };
+  window.selectSocialChat=function(id){
+    activeChatId=id;
+    $("chatLayout")?.classList.add("chat-open");
+    window.renderChats();
+  };
+  window.closeMobileChat=function(){$("chatLayout")?.classList.remove("chat-open");};
   window.renderChats=async function() {
-    const contacts=$("chatContacts"),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
-    contacts.innerHTML=state.chats.map(c=>'<div class="chat-item '+(String(c.id)===String(activeChatId)?"active":"")+'" onclick="selectChat(\''+esc(c.id)+'\')"><strong>'+esc(c.name)+'</strong><div class="muted">'+esc(c.status)+'</div></div>').join("")||'<p class="muted">لا توجد محادثات. ابدأ محادثة جديدة مع صديق.</p>';
+    const chat=state.chats.find(c=>String(c.id)===String(activeChatId));
+    window.renderChatList();
     $("activeChatName").textContent=chat?.name||"اختر محادثة";
-    $("activeChatStatus").textContent=chat?.status||"";
-    if(!chat){$("messagesBox").innerHTML="";return;}
+    $("activeChatStatus").textContent=chat?"محادثة خاصة ومشفرة بحسابك":"رسائلك الخاصة";
+    $("activeChatAvatar").textContent=(chat?.name||"N").trim().slice(0,1);
+    if(!chat){$("messagesBox").innerHTML='<div class="chat-empty">اختار محادثة من القائمة وابدأ الكلام 👋</div>';return;}
     try {
       const data=await api("/api/social/messages?chatId="+encodeURIComponent(chat.id));
-      $("messagesBox").innerHTML=data.messages.map(m=>'<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':'')+(m.audioUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.audioUrl)?'<audio controls preload="metadata" style="display:block;max-width:100%;width:260px;margin-top:6px" src="'+esc(m.audioUrl)+'"></audio><div class="muted" style="font-size:11px">🎤 رسالة صوتية · '+Number(m.durationSeconds||0)+' ث</div>':'')+'<div class="muted" style="font-size:11px;margin-top:4px">'+new Date(m.createdAt).toLocaleString("ar-EG")+'</div></div>').join("");
+      $("messagesBox").innerHTML=data.messages.map(m=>{
+        const stamp=new Date(m.createdAt).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+        const audio=m.audioUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.audioUrl)?'<audio controls preload="metadata" src="'+esc(m.audioUrl)+'"></audio><small>🎤 رسالة صوتية · '+Number(m.durationSeconds||0)+' ث</small>':"";
+        return '<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':"")+audio+'<span class="bubble-time">'+stamp+'</span></div>';
+      }).join("")||'<div class="chat-empty">لا توجد رسائل بعد. ابعت أول رسالة 👋</div>';
       $("messagesBox").scrollTop=$("messagesBox").scrollHeight;
+      const last=data.messages[data.messages.length-1];
+      if(last)chat.lastMessage=last.audioUrl?"🎤 رسالة صوتية":last.text||"";
     } catch(error){$("messagesBox").textContent=error.message;}
   };
   window.sendChatMessage=async function(e) {
     e.preventDefault();const input=$("chatInput"),text=input.value.trim(),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
     if(!text||!chat)return;
-    try {await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text})});input.value="";await renderChats();}
+    try {await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text})});input.value="";chat.lastMessage=text;chat.updatedAt=Date.now();await renderChats();}
     catch(error){showToast(error.message);}
   };
   window.toggleVoiceRecording=async function(){
