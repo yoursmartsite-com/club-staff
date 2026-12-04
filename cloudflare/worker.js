@@ -1,5 +1,6 @@
 /**
- * NEXUS SOCIAL PRO API — Cloudflare Worker + Firebase Auth/Firestore
+ * NEXUS SOCIAL API — Cloudflare Worker + Firebase Auth/Firestore
+ * Contact discovery and opt-in nearby presence enabled
  * Required secret: FIREBASE_SERVICE_ACCOUNT_JSON
  * Optional vars: APP_ORIGIN, FIREBASE_WEB_API_KEY
  */
