@@ -561,6 +561,24 @@
       .chat-compose input[type=text] { width:1%; }
     }
 
+  
+/* Facebook-style all-sections menu */
+.more-menu-btn{background:linear-gradient(135deg,#2563eb,#4f46e5)!important;color:#fff!important;border:0!important}
+.social-more-overlay{position:fixed;inset:0;z-index:180;background:rgba(2,6,23,.68);display:none;align-items:flex-start;justify-content:center;padding:76px 14px 18px}
+.social-more-overlay.open{display:flex}
+.social-more-panel{width:min(100%,620px);max-height:calc(100dvh - 96px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.48)}
+.more-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.more-head h2{font-size:20px}
+.more-close{width:38px;height:38px;border:0;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:23px}
+.more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.more-tile{min-height:94px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:13px;cursor:pointer;padding:12px 6px}
+.more-tile:active{transform:scale(.98);background:var(--surface-3)}
+.more-tile .line-icon{width:25px;height:25px;flex-basis:25px;color:var(--primary)}
+.more-section-title{font-size:12px;color:var(--muted);margin:18px 2px 9px}
+.more-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.more-action{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-weight:650;text-align:right}
+@media(max-width:420px){.more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.social-more-overlay{padding:62px 9px 10px}}
+
   </style>
 <script type="module">import { Contacts } from "https://esm.sh/@capacitor-community/contacts@8.0.0"; window.NexusNativeContacts=Contacts;</script>
 </head>
@@ -608,6 +626,7 @@
     </div>
 
     <div class="top-actions">
+      <button class="icon-btn more-menu-btn" type="button" onclick="openSocialMoreMenu()" aria-label="القائمة">☰ القائمة</button>
       <button class="icon-btn" onclick="toggleSound()" id="soundBtn" title="الصوت"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> صوت</button>
       <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="المظهر"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg> نهاري</button>
       <button class="icon-btn" onclick="openLockModal()" title="قفل PIN">🔒 قفل</button>
@@ -810,6 +829,31 @@
         </div>
       </section>
     </main>
+  </div>
+
+
+  <div id="socialMoreMenu" class="social-more-overlay" onclick="if(event.target===this)closeSocialMoreMenu()">
+    <div class="social-more-panel" role="dialog" aria-modal="true" aria-label="قائمة Social">
+      <div class="more-head"><div><h2>القائمة</h2><div class="muted">كل أقسام Social في مكان واحد</div></div><button class="more-close" onclick="closeSocialMoreMenu()" aria-label="إغلاق">×</button></div>
+      <div class="more-grid">
+        <button class="more-tile" onclick="moreGo('feed')"><span>⌂</span>الرئيسية</button>
+        <button class="more-tile" onclick="moreGo('people')"><span>♙</span>الأصدقاء</button>
+        <button class="more-tile" onclick="moreGo('chats')"><span>▤</span>المحادثات</button>
+        <button class="more-tile" onclick="moreGo('channels')"><span>◉</span>القنوات والمجتمع</button>
+        <button class="more-tile" onclick="moreGo('saved')"><span>▣</span>المحفوظات</button>
+        <button class="more-tile" onclick="moreGo('notifications')"><span>♧</span>الإشعارات</button>
+        <button class="more-tile" onclick="moreGo('profile')"><span>◉</span>حسابي والملف الشخصي</button>
+      </div>
+      <div class="more-section-title">اختصارات وإعدادات</div>
+      <div class="more-actions">
+        <button class="more-action" onclick="closeSocialMoreMenu();document.getElementById('people')?.scrollIntoView({behavior:'smooth'})">مزامنة جهات الاتصال</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();switchTab('people');setTimeout(()=>document.getElementById('nearbyToggle')?.scrollIntoView({behavior:'smooth'}),100)">الأشخاص القريبون</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();toggleTheme()">تغيير المظهر</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();openLockModal()">قفل التطبيق</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();exportBackup()">تصدير نسخة احتياطية</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();logoutSocial()">تسجيل الخروج</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة استطلاع الرأي -->
@@ -1986,6 +2030,51 @@ window.renderChannels=function(){
    box.innerHTML='<p class="muted">مشاركة موقعك مفعلة لمدة 15 دقيقة. اضغط تفعيل مرة أخرى لتحديثها.</p>'+data.nearby.map(p=>'<div class="row card"><strong>'+window.socialEsc(p.name)+'</strong><span class="muted">على بعد '+p.distanceKm+' كم</span></div>').join("");
   }catch(e){box.textContent=e.message||"تعذر استخدام الموقع";}
  };
+})();
+</script>
+
+<script>
+(function(){
+ const menu=document.getElementById('socialMoreMenu');
+ let menuHistory=false, lastBackAt=0;
+ window.openSocialMoreMenu=function(){
+   if(!menu)return;menu.classList.add('open');
+   if(!menuHistory){history.pushState({socialMenu:true},'','#menu');menuHistory=true;}
+ };
+ window.closeSocialMoreMenu=function(fromPop){
+   if(!menu)return;menu.classList.remove('open');
+   if(menuHistory){menuHistory=false;if(!fromPop&&history.state?.socialMenu)history.back();}
+ };
+ window.moreGo=function(tab){closeSocialMoreMenu();if(tab)window.switchTab(tab);};
+ window.addEventListener('popstate',function(){
+   if(menu?.classList.contains('open')){closeSocialMoreMenu(true);return;}
+   const layout=document.getElementById('chatLayout');
+   if(layout?.classList.contains('chat-open')){window.closeMobileChat?.();history.pushState({socialApp:true},'','#app');return;}
+   const active=document.querySelector('.nav-item.active')?.dataset.tab||'feed';
+   if(active!=='feed'){window.switchTab('feed');history.pushState({socialApp:true},'','#app');return;}
+   history.pushState({socialApp:true},'','#app');
+   const now=Date.now();
+   if(now-lastBackAt<1800){lastBackAt=0;showToast('اضغط رجوع مرة أخرى للخروج من التطبيق');}
+   else{lastBackAt=now;showToast('اضغط رجوع مرة أخرى للخروج');}
+ });
+ history.replaceState({socialApp:true},'','#app');
+ history.pushState({socialApp:true},'','#app');
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu?.classList.contains('open'))closeSocialMoreMenu();});
+ // Capacitor native Android back event; plugin is bundled in the Android build.
+ (async()=>{try{
+   const mod=await import('https://esm.sh/@capacitor/app@8.0.0');
+   const App=mod.App;
+   await App.addListener('backButton',({canGoBack})=>{
+     if(menu?.classList.contains('open')){closeSocialMoreMenu();return;}
+     const layout=document.getElementById('chatLayout');
+     if(layout?.classList.contains('chat-open')){window.closeMobileChat?.();return;}
+     const active=document.querySelector('.nav-item.active')?.dataset.tab||'feed';
+     if(active!=='feed'){window.switchTab('feed');return;}
+     const now=Date.now();
+     if(now-lastBackAt<1800){lastBackAt=0;showToast('اضغط رجوع مرة أخرى للخروج من التطبيق');}
+     else{lastBackAt=now;showToast('اضغط رجوع مرة أخرى للخروج');}
+   });
+ }catch(e){/* Browser fallback uses history/popstate above. */}})();
 })();
 </script>
 </body>
