@@ -124,6 +124,23 @@ async function notify(env,toUid,type,text,actorUid){
 async function route(request,env) {
   const url=new URL(request.url),path=url.pathname,method=request.method;
   if(method==="GET"&&(path==="/"||path==="/api/health"))return json({success:true,service:"NEXUS SOCIAL PRO API",status:"online",firebaseProject:PROJECT_ID,firebaseConfigured:Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON)});
+  if(method==="POST"&&path==="/api/social/upload"){
+    try{
+      const {auth}=await mustUser(request,env);
+      if(!env.MEDIA_BUCKET||!env.MEDIA_PUBLIC_URL)return json({success:false,message:"مخزن الصور غير مربوط بعد؛ يلزم إعداد R2 مرة واحدة"},503);
+      const form=await request.formData(),file=form.get("file");
+      if(!file||typeof file.arrayBuffer!=="function")return json({success:false,message:"اختر صورة أولاً"},400);
+      const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
+      const ext=allowed[file.type];
+      if(!ext)return json({success:false,message:"نوع الصورة غير مدعوم؛ استخدم JPG أو PNG أو WEBP أو GIF"},415);
+      if(file.size>5*1024*1024)return json({success:false,message:"حجم الصورة يجب ألا يتجاوز 5 ميجابايت"},413);
+      const key="social/"+auth.localId+"/"+crypto.randomUUID()+"."+ext;
+      await env.MEDIA_BUCKET.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000"},customMetadata:{ownerUid:auth.localId}});
+      const base=String(env.MEDIA_PUBLIC_URL).replace(/\\/$/,"");
+      const publicUrl=base+"/"+key.split("/").map(encodeURIComponent).join("/");
+      return json({success:true,url:publicUrl,key});
+    }catch(error){return json({success:false,message:error.message||"تعذر رفع الصورة"},500);}
+  }
   let body={};
   if(method==="POST"){try{body=await request.json();}catch{return json({success:false,message:"بيانات الطلب غير صالحة"},400);}}
   try {
@@ -166,7 +183,7 @@ async function route(request,env) {
     }
     if(method==="POST"&&path==="/api/social/posts"){
       const {auth,profile}=await mustUser(request,env);
-      const text=safeText(body.text,4000),image=safeText(body.image,1800),visibility=["public","friends","private"].includes(body.visibility)?body.visibility:"public";
+      const text=safeText(body.text,4000),rawImage=String(body.image||""),image=safeText(rawImage,1800),visibility=["public","friends","private"].includes(body.visibility)?body.visibility:"public";
       if(!text&&!image)return json({success:false,message:"اكتب منشوراً أو أضف صورة"},400);
       if(image.length>1800&&!/^https:\/\//.test(image))return json({success:false,message:"الصورة يجب رفعها إلى رابط تخزين آمن؛ لا تستخدم Base64"},413);
       const id=crypto.randomUUID(),post={authorUid:auth.localId,authorName:profile.name,text,image,visibility,likes:[],commentsCount:0,createdAt:Date.now(),updatedAt:Date.now()};
