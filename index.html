@@ -1640,7 +1640,8 @@
   };
   window.renderStories=function() {
     const strip=$("storiesStrip");
-    strip.innerHTML='<div class="story-card add-story" onclick="addStory()"><div style="font-size:24px">+</div><div style="font-size:12px;font-weight:700">أضف قصة</div></div>'+state.stories.map(s=>'<div class="story-card" onclick="viewStory(\\''+esc(s.id)+'\\')">'+(s.img&&/^https:\\/\\//.test(s.img)?'<img class="bg-img" src="'+esc(s.img)+'" alt="قصة" loading="lazy">':'')+'<strong style="font-size:13px">'+esc(s.author||"عضو")+'</strong><p style="font-size:12px;line-height:1.4">'+esc(s.text||"")+'</p></div>').join("");
+    strip.innerHTML='<div class="story-card add-story" onclick="addStory()"><div style="font-size:24px">+</div><div style="font-size:12px;font-weight:700">أضف قصة</div></div>'+state.stories.map(s=>'<div class="story-card" data-story-id="'+esc(s.id)+'">'+(s.img&&/^https:\/\//.test(s.img)?'<img class="bg-img" src="'+esc(s.img)+'" alt="قصة" loading="lazy">':'')+'<strong style="font-size:13px">'+esc(s.author||"عضو")+'</strong><p style="font-size:12px;line-height:1.4">'+esc(s.text||"")+'</p></div>').join("");
+    strip.querySelectorAll("[data-story-id]").forEach(el=>el.addEventListener("click",()=>window.viewStory(el.dataset.storyId)));
   };
   window.viewStory=function(id) {
     const story=state.stories.find(s=>String(s.id)===String(id));if(!story)return;
