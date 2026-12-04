@@ -604,6 +604,7 @@
         <div class="card" style="margin-bottom: 18px;">
           <div class="row" style="margin-bottom: 10px;">
             <strong id="composerHeading">إنشاء منشور جديد</strong>
+            <select id="postVisibility" style="width:auto" aria-label="خصوصية المنشور"><option value="public">عام</option><option value="friends">الأصدقاء</option><option value="private">أنا فقط</option></select>
             <select id="postMood" style="width: auto;">
               <option value="متحمس 🚀">متحمس 🚀</option>
               <option value="سعيد 😊">سعيد 😊</option>
@@ -644,8 +645,7 @@
                   <div id="activeChatStatus" class="muted">متصل الآن</div>
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <button class="btn secondary" onclick="startCall('صوتية')">📞 صوت</button>
-                  <button class="btn secondary" onclick="startCall('فيديو')">📹 فيديو</button>
+                  <span class="muted">المكالمات قريباً</span>
                 </div>
               </div>
 
@@ -715,7 +715,7 @@
         <div class="card">
           <div class="row" style="margin-bottom: 14px;">
             <h2>مركز الإشعارات</h2>
-            <button class="btn secondary" onclick="clearNotifications()">مسح الكل</button>
+            <button class="btn secondary" onclick="clearNotifications()">تحديد الكل كمقروء</button>
           </div>
           <div id="notificationsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
         </div>
@@ -1606,7 +1606,7 @@
     if(!text&&!pendingPostImg)return showToast("اكتب منشوراً نصياً أولاً");
     if(pendingPostImg)return showToast("رفع الصور يحتاج ربط مخزن صور آمن؛ نشر النص متاح حالياً");
     try {
-      await api("/api/social/posts",{method:"POST",body:JSON.stringify({text,visibility:"public"})});
+      await api("/api/social/posts",{method:"POST",body:JSON.stringify({text,visibility:$("postVisibility").value})});
       $("postText").value="";await loadFeed();showToast("تم نشر المنشور للجميع");
     } catch(error){showToast(error.message);}
   };
@@ -1637,6 +1637,10 @@
     if(!text||!text.trim())return;
     try {await api("/api/social/stories",{method:"POST",body:JSON.stringify({text:text.trim()})});await loadStories();showToast("تم نشر القصة لمدة 24 ساعة");}
     catch(error){showToast(error.message);}
+  };
+  window.renderStories=function() {
+    const strip=$("storiesStrip");
+    strip.innerHTML='<div class="story-card add-story" onclick="addStory()"><div style="font-size:24px">+</div><div style="font-size:12px;font-weight:700">أضف قصة</div></div>'+state.stories.map(s=>'<div class="story-card" onclick="viewStory(\\''+esc(s.id)+'\\')">'+(s.img&&/^https:\\/\\//.test(s.img)?'<img class="bg-img" src="'+esc(s.img)+'" alt="قصة" loading="lazy">':'')+'<strong style="font-size:13px">'+esc(s.author||"عضو")+'</strong><p style="font-size:12px;line-height:1.4">'+esc(s.text||"")+'</p></div>').join("");
   };
   window.viewStory=function(id) {
     const story=state.stories.find(s=>String(s.id)===String(id));if(!story)return;
@@ -1729,7 +1733,7 @@ window.loadFriendRequests=async function(){
  }catch(e){box.textContent=e.message;}
 };
 const originalSwitchTab=window.switchTab;
-window.switchTab=function(tab){originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
+window.switchTab=function(tab){originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();if(tab==="notifications")window.clearNotifications();};
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
