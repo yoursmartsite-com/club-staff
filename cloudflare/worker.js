@@ -110,6 +110,8 @@ async function mustUser(request,env) {
   return {auth,profile:profile||{uid:auth.localId,name:auth.displayName||auth.email?.split("@")[0]||"عضو",username:"",bio:"",avatar:""}};
 }
 function safeText(value,max=2000){return String(value||"").trim().slice(0,max);}
+async function hashPhone(value){const n=String(value||"").replace(/[^0-9+]/g,"");const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function distanceKm(a,b,c,d){const r=x=>x*Math.PI/180,v=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(v));}
 async function canViewPost(env,post,viewerUid){
   if(!post)return false;
   if(post.authorUid===viewerUid||post.visibility==="public")return true;
@@ -180,7 +182,8 @@ async function route(request,env) {
       const existing=usernameRecord?[]:await listDocs(env,"social_users",500);
       if(usernameRecord||existing.some(x=>x.username===username))return json({success:false,message:"اسم المستخدم مستخدم بالفعل"},409);
       const account=await authPost(env,"accounts:signUp",{email,password,returnSecureToken:true});
-      const profile={uid:account.localId,name,username,bio:"",avatar:"",createdAt:Date.now(),disabled:false};
+      const phone=safeText(body.phone,30),phoneHash=phone?await hashPhone(phone):"";
+      const profile={uid:account.localId,name,username,phone,phoneHash,bio:"",avatar:"",createdAt:Date.now(),disabled:false};
       await putDoc(env,"social_users",account.localId,profile);
       await putDoc(env,"social_usernames",username,{uid:account.localId,createdAt:Date.now()});
       return json({success:true,idToken:account.idToken,refreshToken:account.refreshToken,expiresIn:account.expiresIn,profile});
