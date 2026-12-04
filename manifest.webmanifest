@@ -1,7 +1,7 @@
 {
-  "name": "Nexus Social Pro",
-  "short_name": "Nexus Social",
-  "description": "منصة تواصل اجتماعي عربية",
+  "name": "Social — تواصل اجتماعي",
+  "short_name": "Social",
+  "description": "تطبيق تواصل اجتماعي ومحادثات",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -11,6 +11,11 @@
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
   "icons": [
-    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
