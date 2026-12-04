@@ -1729,6 +1729,9 @@
     await Promise.all([loadFeed(),loadStories(),loadChats(),loadChannels(),loadNotifications()]);
     if(window.loadFriendRequests)await window.loadFriendRequests();
     renderCurrentTab();updateBadges();
+    // Start each authenticated session with a clean navigation stack.
+    window.socialCurrentTab="feed";
+    window.socialTabHistory=[];
     if(refreshTimer)clearInterval(refreshTimer);
     refreshTimer=setInterval(()=>{if(!document.hidden){loadFeed();loadStories();loadChannels();loadNotifications();if(window.loadFriendRequests)window.loadFriendRequests();if(currentTab==="chats")loadChats();}},10000);
   }
@@ -2022,7 +2025,8 @@ window.socialNavigateBack=function(){
  if(modal){modal.classList.remove("open");return true;}
  const previous=window.socialTabHistory.pop();
  if(previous){window.switchTab(previous,{fromBack:true});return true;}
- showToast("أنت بالفعل في الصفحة الرئيسية");
+ if(window.socialCurrentTab!=="feed"){window.switchTab("feed",{fromBack:true});return true;}
+ // At the home feed, Android/browser back stays silent and does not exit the app.
  return true;
 };
 window.respondFriend=async function(id,action){
