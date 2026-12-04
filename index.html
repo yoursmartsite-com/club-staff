@@ -525,6 +525,7 @@
         <label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com" />
         <label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل" />
         <button id="authSubmit" class="btn" type="submit" style="width:100%;margin-top:18px">دخول إلى المنصة</button>
+        <button type="button" id="forgotPasswordBtn" class="btn secondary" style="width:100%;margin-top:8px" onclick="forgotSocialPassword()">نسيت كلمة المرور؟</button>
         <div id="authError" class="auth-error" role="alert"></div>
       </form>
       <p class="muted" style="font-size:11px;margin:10px 0 0">بيانات حسابك تحفظ على خوادم المنصة، وليست على هذا الجهاز فقط.</p>
@@ -1538,6 +1539,12 @@
     $("authPassword").autocomplete=mode==="register"?"new-password":"current-password";
     $("authError").textContent="";
   }
+  window.forgotSocialPassword=async function(){
+    const email=$("authEmail").value.trim();
+    if(!email){$("authError").textContent="اكتب بريدك الإلكتروني أولاً";return;}
+    try{const result=await api("/api/social/forgot-password",{method:"POST",body:JSON.stringify({email})});$("authError").textContent=result.message;}
+    catch(error){$("authError").textContent=error.message;}
+  };
   async function authenticate(event) {
     event.preventDefault(); $("authSubmit").disabled=true; $("authError").textContent="جارٍ الاتصال...";
     try {
@@ -1625,7 +1632,7 @@
     if(!list.length){feed.innerHTML='<div class="card feed-empty">لا توجد منشورات بعد. كن أول من يشارك شيئاً مع المجتمع.</div>';return;}
     feed.innerHTML=list.map(p=>`<article class="card" data-post-id="${esc(p.id)}">
       <div class="row"><div class="post-user"><div class="avatar">${esc((p.author||"ع").slice(0,1))}</div><div><strong>${esc(p.author||"عضو")}</strong><div class="muted">${esc(p.time||"الآن")}</div></div></div>
-      <button class="btn secondary" onclick="reportPost('${esc(p.id)}')">إبلاغ</button></div>
+      <div style="display:flex;gap:6px"><button class="btn secondary" onclick="reportPost('${esc(p.id)}')">إبلاغ</button>${p.authorUid===window.socialUid?'<button class="btn danger" onclick="deleteSocialPost(\''+esc(p.id)+'\')">حذف</button>':''}</div></div>
       <p class="post-copy">${esc(p.text||"")}</p>
       ${p.img&&/^https:\/\//.test(p.img)?'<img class="post-media" src="'+esc(p.img)+'" alt="صورة المنشور" loading="lazy">':''}
       <div class="post-actions"><button class="btn secondary" onclick="toggleLike('${esc(p.id)}')">${p.liked?"❤️":"🤍"} إعجاب (${Number(p.likes)||0})</button><button class="btn secondary" onclick="this.closest('article').querySelector('.comment-input').focus()">💬 تعليق (${(p.comments||[]).length})</button></div>
@@ -1678,6 +1685,11 @@
   };
   window.sendChatImage=function(){showToast("إرسال الصور في المحادثات يحتاج تفعيل مخزن الملفات الآمن");};
   window.startCall=function(){showToast("المكالمات الصوتية والمرئية تحتاج خدمة WebRTC وإشارات اتصال؛ لن أعرض مكالمة وهمية");};
+  window.deleteSocialPost=async function(id) {
+    if(!confirm("هل تريد حذف هذا المنشور نهائياً؟"))return;
+    try{await api("/api/social/posts/delete",{method:"POST",body:JSON.stringify({postId:String(id)})});await loadFeed();showToast("تم حذف المنشور");}
+    catch(error){showToast(error.message);}
+  };
   window.reportPost=async function(id) {
     const reason=prompt("سبب الإبلاغ عن المنشور:");
     if(!reason)return;
