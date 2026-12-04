@@ -1948,13 +1948,27 @@ window.loadFriendRequests=async function(){
 };
 const originalSwitchTab=(typeof window.switchTab==="function")?window.switchTab:((tab)=>switchTab(tab));
 window.socialCurrentTab="feed";
-window.switchTab=function(tab){
+window.socialTabHistory=[];
+window.switchTab=function(tab,options={}){
  const target=document.getElementById("tab-"+tab);if(!target)return;
+ const previous=window.socialCurrentTab||"feed";
+ if(!options.fromBack && previous!==tab)window.socialTabHistory.push(previous);
  window.socialCurrentTab=tab;
- try{if(tab==="notifications")window.clearNotifications?.();}catch(e){}
  try{originalSwitchTab(tab);}catch(e){console.error("tab render error",tab,e);}
  document.querySelectorAll(".tab-panel").forEach(panel=>panel.classList.toggle("hidden",panel!==target));
  if(tab==="people")window.loadFriendRequests?.();
+};
+window.socialNavigateBack=function(){
+ const menu=document.getElementById("socialMoreMenu");
+ if(menu?.classList.contains("open")){window.closeSocialMoreMenu?.();return true;}
+ const layout=document.getElementById("chatLayout");
+ if(layout?.classList.contains("chat-open")){window.closeMobileChat?.();return true;}
+ const modal=document.querySelector(".modal.open");
+ if(modal){modal.classList.remove("open");return true;}
+ const previous=window.socialTabHistory.pop();
+ if(previous){window.switchTab(previous,{fromBack:true});return true;}
+ showToast("أنت بالفعل في الصفحة الرئيسية");
+ return true;
 };
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
@@ -2039,7 +2053,7 @@ window.renderChannels=function(){
 <script>
 (function(){
  const menu=document.getElementById('socialMoreMenu');
- let menuHistory=false, lastBackAt=0;
+ let menuHistory=false;
  window.openSocialMoreMenu=function(){
    if(!menu)return;menu.classList.add('open');
    if(!menuHistory){history.pushState({socialMenu:true},'','#menu');menuHistory=true;}
@@ -2050,38 +2064,21 @@ window.renderChannels=function(){
  };
  window.moreGo=function(tab){
    if(menu)menu.classList.remove('open');
-   if(menuHistory){menuHistory=false;history.replaceState({socialApp:true},'','#app');}
+   if(menuHistory){menuHistory=false;if(history.state?.socialMenu)history.back();}
    if(tab)window.switchTab(tab);
  };
  window.addEventListener('popstate',function(){
-   if(menu?.classList.contains('open')){closeSocialMoreMenu(true);return;}
-   const layout=document.getElementById('chatLayout');
-   if(layout?.classList.contains('chat-open')){window.closeMobileChat?.();history.pushState({socialApp:true},'','#app');return;}
-   const active=window.socialCurrentTab||'feed';
-   if(active!=='feed'){window.switchTab('feed');history.pushState({socialApp:true},'','#app');return;}
+   if(menu?.classList.contains('open')){window.closeSocialMoreMenu(true);history.pushState({socialApp:true},'','#app');return;}
+   window.socialNavigateBack?.();
    history.pushState({socialApp:true},'','#app');
-   const now=Date.now();
-   if(now-lastBackAt<1800){lastBackAt=0;showToast('اضغط رجوع مرة أخرى للخروج من التطبيق');}
-   else{lastBackAt=now;showToast('اضغط رجوع مرة أخرى للخروج');}
  });
  history.replaceState({socialApp:true},'','#app');
  history.pushState({socialApp:true},'','#app');
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu?.classList.contains('open'))closeSocialMoreMenu();});
- // Capacitor native Android back event; plugin is bundled in the Android build.
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')window.socialNavigateBack?.();});
  (async()=>{try{
    const mod=await import('https://esm.sh/@capacitor/app@8.0.0');
-   const App=mod.App;
-   await App.addListener('backButton',({canGoBack})=>{
-     if(menu?.classList.contains('open')){closeSocialMoreMenu();return;}
-     const layout=document.getElementById('chatLayout');
-     if(layout?.classList.contains('chat-open')){window.closeMobileChat?.();return;}
-     const active=document.querySelector('.nav-item.active')?.dataset.tab||'feed';
-     if(active!=='feed'){window.switchTab('feed');return;}
-     const now=Date.now();
-     if(now-lastBackAt<1800){lastBackAt=0;showToast('اضغط رجوع مرة أخرى للخروج من التطبيق');}
-     else{lastBackAt=now;showToast('اضغط رجوع مرة أخرى للخروج');}
-   });
- }catch(e){/* Browser fallback uses history/popstate above. */}})();
+   await mod.App.addListener('backButton',()=>window.socialNavigateBack?.());
+ }catch(e){/* Browser fallback uses popstate above. */}})();
 })();
 </script>
 </body>
