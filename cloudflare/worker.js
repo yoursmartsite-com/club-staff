@@ -7,6 +7,8 @@ const PROJECT_ID = "field-guard-4cbb8";
 const DEFAULT_WEB_API_KEY = "AIzaSyBcAKNEFLwqfnqJt18RsjBjvKIL--e4Tc0";
 const AUTH_BASE = "https://identitytoolkit.googleapis.com/v1";
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+let cachedServiceToken = "";
+let cachedServiceTokenExpires = 0;
 
 function json(data,status=200,headers={}) {
   return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
@@ -41,6 +43,7 @@ function decodeDoc(doc) {
 function encodeFields(data){return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,field(v)]));}
 function b64url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");}
 async function serviceToken(env) {
+  if(cachedServiceToken&&Date.now()<cachedServiceTokenExpires-60000)return cachedServiceToken;
   const sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");
   if(!sa.client_email||!sa.private_key)throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON غير مضبوط في Cloudflare");
   const now=Math.floor(Date.now()/1000),enc=new TextEncoder();
@@ -54,7 +57,9 @@ async function serviceToken(env) {
   const res=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+b64url(sig)})});
   const data=await res.json();
   if(!res.ok)throw new Error(data.error_description||data.error||"Google token exchange failed");
-  return data.access_token;
+  cachedServiceToken=data.access_token;
+  cachedServiceTokenExpires=Date.now()+Number(data.expires_in||3600)*1000;
+  return cachedServiceToken;
 }
 async function fsRequest(env,path,options={}) {
   const token=await serviceToken(env);
@@ -138,13 +143,16 @@ async function route(request,env) {
     }
     if(method==="GET"&&path==="/api/social/feed"){
       const {auth}=await mustUser(request,env);
-      const posts=await listDocs(env,"social_posts",100);
-      const users=await listDocs(env,"social_users",500);
+      const [posts,users,friendships,comments]=await Promise.all([
+        listDocs(env,"social_posts",100),listDocs(env,"social_users",500),
+        listDocs(env,"social_friendships",500),listDocs(env,"social_comments",500)
+      ]);
       const byId=Object.fromEntries(users.map(u=>[u.uid||u.id,u]));
-      const friendships=await listDocs(env,"social_friendships",500);
       const friendIds=new Set([auth.localId,...friendships.filter(f=>(f.members||[]).includes(auth.localId)).flatMap(f=>f.members||[])]);
       const visible=posts.filter(p=>p.visibility==="public"||p.authorUid===auth.localId||(p.visibility==="friends"&&friendIds.has(p.authorUid))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-      return json({success:true,posts:visible.map(p=>({...p,author:byId[p.authorUid]?.name||p.authorName||"عضو",authorAvatar:byId[p.authorUid]?.avatar||"",likedByMe:(p.likes||[]).includes(auth.localId)}))});
+      const commentsByPost={};
+      comments.forEach(c=>{(commentsByPost[c.postId] ||= []).push(c);});
+      return json({success:true,posts:visible.map(p=>({...p,author:byId[p.authorUid]?.name||p.authorName||"عضو",authorAvatar:byId[p.authorUid]?.avatar||"",likedByMe:(p.likes||[]).includes(auth.localId),comments:(commentsByPost[p.id]||[]).sort((a,b)=>a.createdAt-b.createdAt)}))});
     }
     if(method==="POST"&&path==="/api/social/posts"){
       const {auth,profile}=await mustUser(request,env);
@@ -183,7 +191,14 @@ async function route(request,env) {
     }
     if(method==="GET"&&path==="/api/social/comments"){
       const {auth}=await mustUser(request,env),postId=safeText(url.searchParams.get("postId"),100);
-      const comments=(await listDocs(env,"social_comments",300)).filter(c=>c.postId===postId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      const post=await getDoc(env,"social_posts",postId);
+      if(!post)return json({success:false,message:"المنشور غير موجود"},404);
+      if(post.visibility==="private"&&post.authorUid!==auth.localId)return json({success:false,message:"هذا المنشور خاص"},403);
+      if(post.visibility==="friends"&&post.authorUid!==auth.localId){
+        const friendship=await getDoc(env,"social_friendships",[auth.localId,post.authorUid].sort().join("_"));
+        if(!friendship)return json({success:false,message:"هذا المنشور للأصدقاء فقط"},403);
+      }
+      const comments=(await listDocs(env,"social_comments",500)).filter(c=>c.postId===postId).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
       return json({success:true,comments});
     }
     if(method==="GET"&&path==="/api/social/people"){
