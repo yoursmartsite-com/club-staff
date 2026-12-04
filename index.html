@@ -484,9 +484,49 @@
       .chat-layout { grid-template-columns: 1fr; }
       .search-box { display: none; }
     }
+  
+    body.social-locked .topbar, body.social-locked .layout { display:none !important; }
+    .auth-shell { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at 15% 10%,rgba(56,189,248,.12),transparent 32%),radial-gradient(circle at 90% 90%,rgba(99,102,241,.16),transparent 34%),var(--bg); }
+    .auth-card { width:min(100%,460px); background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:26px; box-shadow:var(--shadow); }
+    .auth-mark { width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:white;font-weight:900;font-size:21px;margin:0 auto 14px; }
+    .auth-card h1 { text-align:center;font-size:24px;margin-bottom:6px; }
+    .auth-card .muted { text-align:center;margin-bottom:20px; }
+    .auth-card label { display:block;font-size:13px;color:var(--muted);margin:12px 0 6px; }
+    .auth-card input { width:100%; }
+    .auth-tabs { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0; }
+    .auth-tabs button { padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-weight:700; }
+    .auth-tabs button.active { background:var(--primary);color:#fff; }
+    .auth-error { color:var(--danger);font-size:13px;min-height:20px;margin-top:10px; }
+    .post-user { display:flex;align-items:center;gap:10px;min-width:0; }
+    .avatar { width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--surface-3);display:grid;place-items:center;font-weight:800;flex-shrink:0; }
+    .post-copy { white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin-top:12px; }
+    .social-subnav { display:flex;gap:8px;overflow:auto;padding:0 0 8px; }
+    .social-subnav button { white-space:nowrap; }
+    .feed-empty { text-align:center;padding:34px 14px;color:var(--muted); }
+    @media(max-width:600px){ .auth-shell{padding:14px}.auth-card{padding:20px}.main-content{padding:12px}.topbar{padding:0 10px}.top-actions .icon-btn{padding:0 8px;font-size:12px} }
+
   </style>
 </head>
-<body>
+<body class="social-locked">
+  <section id="socialAuth" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-mark">NX</div>
+      <h1>Nexus Social Pro</h1>
+      <p class="muted">مساحتك الاجتماعية — تواصل وشارك بأمان</p>
+      <div class="auth-tabs"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="registerTab" type="button">إنشاء حساب</button></div>
+      <form id="socialAuthForm">
+        <div id="registerFields" class="hidden">
+          <label for="authName">الاسم الظاهر</label><input id="authName" type="text" autocomplete="name" placeholder="اسمك" />
+          <label for="authUsername">اسم المستخدم</label><input id="authUsername" type="text" autocomplete="username" placeholder="مثال: ibrahim_01" />
+        </div>
+        <label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com" />
+        <label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل" />
+        <button id="authSubmit" class="btn" type="submit" style="width:100%;margin-top:18px">دخول إلى المنصة</button>
+        <div id="authError" class="auth-error" role="alert"></div>
+      </form>
+      <p class="muted" style="font-size:11px;margin:10px 0 0">بيانات حسابك تحفظ على خوادم المنصة، وليست على هذا الجهاز فقط.</p>
+    </div>
+  </section>
   <!-- شاشة قفل PIN -->
   <div id="lockScreen" class="modal-backdrop">
     <div class="modal" style="max-width: 360px; text-align: center;">
@@ -1448,5 +1488,185 @@
       document.getElementById("lockScreen").classList.add("open");
     }
   </script>
+
+<script>
+(() => {
+  const API_BASE = "https://club-staff-apideploy.fibrahem865.workers.dev";
+  const TOKEN_KEY = "nexus_social_token_v1";
+  let socialToken = localStorage.getItem(TOKEN_KEY) || "";
+  let authMode = "login";
+  let refreshTimer = null;
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function api(path, options={}) {
+    const headers={"Content-Type":"application/json",...(options.headers||{})};
+    if(socialToken) headers.Authorization="Bearer "+socialToken;
+    const response=await fetch(API_BASE+path,{...options,headers});
+    const data=await response.json().catch(()=>({success:false,message:"استجابة غير مفهومة من السيرفر"}));
+    if(!response.ok||data.success===false) throw new Error(data.message||"تعذر تنفيذ الطلب");
+    return data;
+  }
+  function setAuthMode(mode) {
+    authMode=mode;
+    $("loginTab").classList.toggle("active",mode==="login");
+    $("registerTab").classList.toggle("active",mode==="register");
+    $("registerFields").classList.toggle("hidden",mode!=="register");
+    $("authName").required=mode==="register";
+    $("authUsername").required=mode==="register";
+    $("authSubmit").textContent=mode==="register"?"إنشاء الحساب":"دخول إلى المنصة";
+    $("authPassword").autocomplete=mode==="register"?"new-password":"current-password";
+    $("authError").textContent="";
+  }
+  async function authenticate(event) {
+    event.preventDefault(); $("authSubmit").disabled=true; $("authError").textContent="جارٍ الاتصال...";
+    try {
+      const payload={email:$("authEmail").value.trim(),password:$("authPassword").value};
+      const path=authMode==="register"?"/api/social/register":"/api/social/login";
+      if(authMode==="register"){payload.name=$("authName").value.trim();payload.username=$("authUsername").value.trim();}
+      const result=await api(path,{method:"POST",body:JSON.stringify(payload)});
+      socialToken=result.idToken;localStorage.setItem(TOKEN_KEY,socialToken);
+      await enterApp(result.profile);
+    } catch(error) {$("authError").textContent=error.message;}
+    finally {$("authSubmit").disabled=false;}
+  }
+  function lockApp(message="") {
+    document.body.classList.add("social-locked");
+    $("socialAuth").classList.remove("hidden");
+    if(message)$("authError").textContent=message;
+    if(refreshTimer)clearInterval(refreshTimer);
+  }
+  async function enterApp(profile) {
+    document.body.classList.remove("social-locked");
+    $("socialAuth").classList.add("hidden");
+    state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||""};
+    state.posts=[];state.stories=[];state.chats=[];state.notifications=[];
+    saveState();
+    await Promise.all([loadFeed(),loadStories(),loadChats()]);
+    renderCurrentTab();updateBadges();
+    if(refreshTimer)clearInterval(refreshTimer);
+    refreshTimer=setInterval(()=>{if(!document.hidden){loadFeed();loadStories();if(currentTab==="chats")loadChats();}},15000);
+  }
+  async function loadFeed() {
+    try {
+      const data=await api("/api/social/feed");
+      const comments=await Promise.all(data.posts.slice(0,30).map(async p=>{
+        try{return [p.id,(await api("/api/social/comments?postId="+encodeURIComponent(p.id))).comments];}catch{return [p.id,[]];}
+      }));
+      const map=Object.fromEntries(comments);
+      state.posts=data.posts.map(p=>({...p,likes:(p.likes||[]).length||p.likesCount||0,liked:!!p.likedByMe,comments:(map[p.id]||[]).map(c=>c.authorName+": "+c.text),time:new Date(p.createdAt||Date.now()).toLocaleString("ar-EG"),img:p.image||""}));
+      if(currentTab==="feed")renderPosts();
+    } catch(error){showToast(error.message);if(/سجّل الدخول|انتهت جلسة/.test(error.message)){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
+  }
+  async function loadStories() {
+    try {const data=await api("/api/social/stories");state.stories=data.stories.map(s=>({...s,id:s.id,text:s.text||"",img:s.image||"",author:s.author}));if(currentTab==="feed")renderStories();}
+    catch(error){console.warn("stories",error);}
+  }
+  async function loadChats() {
+    try {
+      const data=await api("/api/social/chats");
+      state.chats=data.chats.map(c=>({id:c.id,name:(c.members||[]).filter(x=>x!==state.profile.uid).join(", ")||"محادثة",status:"محادثة خاصة",messages:[]}));
+      if(!activeChatId||!state.chats.some(c=>c.id===activeChatId))activeChatId=state.chats[0]?.id||null;
+      if(currentTab==="chats")renderChats();
+    } catch(error){console.warn("chats",error);}
+  }
+  window.publishPost=async function() {
+    const text=$("postText").value.trim();
+    if(!text&&!pendingPostImg)return showToast("اكتب منشوراً نصياً أولاً");
+    if(pendingPostImg)return showToast("رفع الصور يحتاج ربط مخزن صور آمن؛ نشر النص متاح حالياً");
+    try {
+      await api("/api/social/posts",{method:"POST",body:JSON.stringify({text,visibility:"public"})});
+      $("postText").value="";await loadFeed();showToast("تم نشر المنشور للجميع");
+    } catch(error){showToast(error.message);}
+  };
+  window.toggleLike=async function(id) {
+    try {await api("/api/social/posts/like",{method:"POST",body:JSON.stringify({postId:String(id)})});await loadFeed();}
+    catch(error){showToast(error.message);}
+  };
+  window.addComment=async function(id,inputEl) {
+    const text=inputEl.value.trim();if(!text)return;
+    try {await api("/api/social/posts/comment",{method:"POST",body:JSON.stringify({postId:String(id),text})});inputEl.value="";await loadFeed();showToast("تم إضافة التعليق");}
+    catch(error){showToast(error.message);}
+  };
+  window.renderPosts=function() {
+    const q=$("globalSearch").value.trim().toLowerCase(),feed=$("postsFeed");
+    const list=state.posts.filter(p=>!q||String(p.text||"").toLowerCase().includes(q)||String(p.author||"").toLowerCase().includes(q));
+    if(!list.length){feed.innerHTML='<div class="card feed-empty">لا توجد منشورات بعد. كن أول من يشارك شيئاً مع المجتمع.</div>';return;}
+    feed.innerHTML=list.map(p=>`<article class="card" data-post-id="${esc(p.id)}">
+      <div class="row"><div class="post-user"><div class="avatar">${esc((p.author||"ع").slice(0,1))}</div><div><strong>${esc(p.author||"عضو")}</strong><div class="muted">${esc(p.time||"الآن")}</div></div></div>
+      <button class="btn secondary" onclick="reportPost('${esc(p.id)}')">إبلاغ</button></div>
+      <p class="post-copy">${esc(p.text||"")}</p>
+      ${p.img&&/^https:\/\//.test(p.img)?'<img class="post-media" src="'+esc(p.img)+'" alt="صورة المنشور" loading="lazy">':''}
+      <div class="post-actions"><button class="btn secondary" onclick="toggleLike('${esc(p.id)}')">${p.liked?"❤️":"🤍"} إعجاب (${Number(p.likes)||0})</button><button class="btn secondary" onclick="this.closest('article').querySelector('.comment-input').focus()">💬 تعليق (${(p.comments||[]).length})</button></div>
+      <div style="margin-top:12px;display:grid;gap:7px">${(p.comments||[]).map(c=>'<div style="background:var(--surface-2);padding:8px 12px;border-radius:10px;font-size:13px">'+esc(c)+'</div>').join("")}
+      <div class="row"><input class="comment-input" type="text" placeholder="اكتب تعليقاً..." style="flex:1" onkeydown="if(event.key==='Enter'){addComment('${esc(p.id)}',this)}"><button class="btn secondary" onclick="addComment('${esc(p.id)}',this.previousElementSibling)">تعليق</button></div></div></article>`).join("");
+  };
+  window.addStory=async function() {
+    const text=prompt("اكتب نص القصة (تظل ظاهرة لمدة 24 ساعة):");
+    if(!text||!text.trim())return;
+    try {await api("/api/social/stories",{method:"POST",body:JSON.stringify({text:text.trim()})});await loadStories();showToast("تم نشر القصة لمدة 24 ساعة");}
+    catch(error){showToast(error.message);}
+  };
+  window.viewStory=function(id) {
+    const story=state.stories.find(s=>String(s.id)===String(id));if(!story)return;
+    alert((story.author||"عضو")+"\n\n"+(story.text||""));
+  };
+  window.createNewChat=async function() {
+    const username=prompt("اكتب اسم المستخدم الذي تريد مراسلته:");
+    if(!username)return;
+    try {
+      const data=await api("/api/social/people?q="+encodeURIComponent(username.replace(/^@/,"")));
+      const person=data.people.find(p=>p.username===username.replace(/^@/,""));
+      if(!person){showToast("لم يتم العثور على اسم المستخدم");return;}
+      const result=await api("/api/social/chats",{method:"POST",body:JSON.stringify({otherUid:person.uid})});
+      await loadChats();activeChatId=result.chat.id;await renderChats();showToast("تم فتح المحادثة");
+    } catch(error){showToast(error.message);}
+  };
+  window.renderChats=async function() {
+    const contacts=$("chatContacts"),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
+    contacts.innerHTML=state.chats.map(c=>'<div class="chat-item '+(String(c.id)===String(activeChatId)?"active":"")+'" onclick="selectChat(\''+esc(c.id)+'\')"><strong>'+esc(c.name)+'</strong><div class="muted">'+esc(c.status)+'</div></div>').join("")||'<p class="muted">لا توجد محادثات. ابدأ محادثة جديدة مع صديق.</p>';
+    $("activeChatName").textContent=chat?.name||"اختر محادثة";
+    $("activeChatStatus").textContent=chat?.status||"";
+    if(!chat){$("messagesBox").innerHTML="";return;}
+    try {
+      const data=await api("/api/social/messages?chatId="+encodeURIComponent(chat.id));
+      $("messagesBox").innerHTML=data.messages.map(m=>'<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'"><div>'+esc(m.text)+'</div><div class="muted" style="font-size:11px;margin-top:4px">'+new Date(m.createdAt).toLocaleString("ar-EG")+'</div></div>').join("");
+      $("messagesBox").scrollTop=$("messagesBox").scrollHeight;
+    } catch(error){$("messagesBox").textContent=error.message;}
+  };
+  window.sendChatMessage=async function(e) {
+    e.preventDefault();const input=$("chatInput"),text=input.value.trim(),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
+    if(!text||!chat)return;
+    try {await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text})});input.value="";await renderChats();}
+    catch(error){showToast(error.message);}
+  };
+  window.sendChatImage=function(){showToast("إرسال الصور في المحادثات يحتاج تفعيل مخزن الملفات الآمن");};
+  window.startCall=function(){showToast("المكالمات الصوتية والمرئية تحتاج خدمة WebRTC وإشارات اتصال؛ لن أعرض مكالمة وهمية");};
+  window.reportPost=async function(id) {
+    const reason=prompt("سبب الإبلاغ عن المنشور:");
+    if(!reason)return;
+    try {await api("/api/social/report",{method:"POST",body:JSON.stringify({targetId:id,reason})});showToast("تم إرسال البلاغ للمراجعة");}
+    catch(error){showToast(error.message);}
+  };
+  window.saveProfile=async function() {
+    try {
+      const data=await api("/api/social/profile",{method:"POST",body:JSON.stringify({name:$("profileNameInput").value.trim(),bio:$("profileBioInput").value.trim()})});
+      state.profile={...state.profile,...data.profile};saveState();showToast("تم حفظ الملف الشخصي على الحساب");
+    } catch(error){showToast(error.message);}
+  };
+  window.logoutSocial=function() {localStorage.removeItem(TOKEN_KEY);socialToken="";location.reload();};
+  $("loginTab").addEventListener("click",()=>setAuthMode("login"));
+  $("registerTab").addEventListener("click",()=>setAuthMode("register"));
+  $("socialAuthForm").addEventListener("submit",authenticate);
+  window.addEventListener("DOMContentLoaded",async()=>{
+    setAuthMode("login");
+    if(socialToken){try{const me=await api("/api/social/me");await enterApp(me.profile);}catch(error){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
+    else lockApp();
+    if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+  const logoutButton=document.createElement("button");
+  logoutButton.className="icon-btn";logoutButton.textContent="خروج";logoutButton.type="button";logoutButton.onclick=logoutSocial;
+  document.querySelector(".top-actions")?.appendChild(logoutButton);
+})();
+</script>
 </body>
 </html>
