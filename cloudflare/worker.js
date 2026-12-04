@@ -127,18 +127,22 @@ async function route(request,env) {
   if(method==="POST"&&path==="/api/social/upload"){
     try{
       const {auth}=await mustUser(request,env);
-      if(!env.MEDIA_BUCKET||!env.MEDIA_PUBLIC_URL)return json({success:false,message:"مخزن الصور غير مربوط بعد؛ يلزم إعداد R2 مرة واحدة"},503);
       const form=await request.formData(),file=form.get("file");
       if(!file||typeof file.arrayBuffer!=="function")return json({success:false,message:"اختر صورة أولاً"},400);
-      const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
-      const ext=allowed[file.type];
-      if(!ext)return json({success:false,message:"نوع الصورة غير مدعوم؛ استخدم JPG أو PNG أو WEBP أو GIF"},415);
+      const allowed={"image/jpeg":true,"image/png":true,"image/webp":true,"image/gif":true};
+      if(!allowed[file.type])return json({success:false,message:"نوع الصورة غير مدعوم؛ استخدم JPG أو PNG أو WEBP أو GIF"},415);
       if(file.size>5*1024*1024)return json({success:false,message:"حجم الصورة يجب ألا يتجاوز 5 ميجابايت"},413);
-      const key="social/"+auth.localId+"/"+crypto.randomUUID()+"."+ext;
-      await env.MEDIA_BUCKET.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000"},customMetadata:{ownerUid:auth.localId}});
-      const base=String(env.MEDIA_PUBLIC_URL).replace(/\/$/,"");
-      const publicUrl=base+"/"+key.split("/").map(encodeURIComponent).join("/");
-      return json({success:true,url:publicUrl,key});
+      const cloud=env.CLOUDINARY_CLOUD_NAME||"g21wbsl1";
+      const preset=env.CLOUDINARY_UPLOAD_PRESET||"zein_rahaf_products";
+      const upload=new FormData();
+      upload.append("file",file,file.name||"social-upload");
+      upload.append("upload_preset",preset);
+      upload.append("folder","nexus-social/media");
+      upload.append("context","owner_uid="+auth.localId);
+      const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/image/upload",{method:"POST",body:upload});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"فشل رفع الصورة إلى Cloudinary");
+      return json({success:true,url:result.secure_url,publicId:result.public_id,provider:"cloudinary"});
     }catch(error){const message=error.message||"تعذر رفع الصورة";return json({success:false,message},/سجّل الدخول|جلسة الدخول/.test(message)?401:500);}
   }
   let body={};
