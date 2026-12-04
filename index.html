@@ -1978,8 +1978,11 @@
   window.logoutSocial=function() {localStorage.removeItem(TOKEN_KEY);socialToken="";location.reload();};
   $("loginTab").addEventListener("click",()=>setAuthMode("login"));
   $("registerTab").addEventListener("click",()=>setAuthMode("register"));
-  $("socialAuthForm").addEventListener("submit",authenticate);
-  window.addEventListener("DOMContentLoaded",async()=>{
+  const authForm=$("socialAuthForm"),authButton=$("authSubmit");
+  // Handle both form submission (Enter) and an explicit button tap (Android WebView).
+  authForm.addEventListener("submit",authenticate);
+  authButton.addEventListener("click",event=>{event.preventDefault();authenticate(event);});
+  const bootSocialApp=async()=>{
     setAuthMode("login");
     if(socialToken){try{const me=await api("/api/social/me");await enterApp(me.profile);}catch(error){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
     else lockApp();
@@ -1988,7 +1991,9 @@
       navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!reloading){reloading=true;location.reload();}});
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
     }
-  });
+  };
+  if(document.readyState==="loading")window.addEventListener("DOMContentLoaded",bootSocialApp,{once:true});
+  else bootSocialApp();
 })();
 </script>
 <script>
