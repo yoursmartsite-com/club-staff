@@ -1,0 +1,7 @@
+name = "club-staff-apideploy"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-04"
+workers_dev = true
+
+# Keep FIREBASE_SERVICE_ACCOUNT_JSON as a Cloudflare Worker secret.
+# Optional runtime variables: APP_ORIGIN, FIREBASE_WEB_API_KEY.
