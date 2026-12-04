@@ -101,6 +101,11 @@ async function mustUser(request,env) {
   return {auth,profile:profile||{uid:auth.localId,name:auth.displayName||auth.email?.split("@")[0]||"عضو",username:"",bio:"",avatar:""}};
 }
 function safeText(value,max=2000){return String(value||"").trim().slice(0,max);}
+async function notify(env,toUid,type,text,actorUid){
+  if(!toUid||toUid===actorUid)return;
+  const id=crypto.randomUUID();
+  await putDoc(env,"social_notifications",id,{toUid,type,text,actorUid,read:false,createdAt:Date.now()});
+}
 async function route(request,env) {
   const url=new URL(request.url),path=url.pathname,method=request.method;
   if(method==="GET"&&(path==="/"||path==="/api/health"))return json({success:true,service:"NEXUS SOCIAL PRO API",status:"online",firebaseProject:PROJECT_ID,firebaseConfigured:Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON)});
@@ -130,7 +135,9 @@ async function route(request,env) {
       const posts=await listDocs(env,"social_posts",100);
       const users=await listDocs(env,"social_users",500);
       const byId=Object.fromEntries(users.map(u=>[u.uid||u.id,u]));
-      const visible=posts.filter(p=>p.visibility!=="private"||p.authorUid===auth.localId).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      const friendships=await listDocs(env,"social_friendships",500);
+      const friendIds=new Set([auth.localId,...friendships.filter(f=>(f.members||[]).includes(auth.localId)).flatMap(f=>f.members||[])]);
+      const visible=posts.filter(p=>p.visibility==="public"||p.authorUid===auth.localId||(p.visibility==="friends"&&friendIds.has(p.authorUid))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       return json({success:true,posts:visible.map(p=>({...p,author:byId[p.authorUid]?.name||p.authorName||"عضو",authorAvatar:byId[p.authorUid]?.avatar||"",likedByMe:(p.likes||[]).includes(auth.localId)}))});
     }
     if(method==="POST"&&path==="/api/social/posts"){
@@ -148,6 +155,7 @@ async function route(request,env) {
       const likes=Array.isArray(post.likes)?post.likes:[];
       const next=likes.includes(auth.localId)?likes.filter(x=>x!==auth.localId):[...likes,auth.localId];
       await putDoc(env,"social_posts",id,{...post,likes:next,updatedAt:Date.now()});
+      if(!likes.includes(auth.localId))await notify(env,post.authorUid,"like","أعجب شخص بمنشورك",auth.localId);
       return json({success:true,likes:next.length,liked:next.includes(auth.localId)});
     }
     if(method==="POST"&&path==="/api/social/posts/comment"){
@@ -157,6 +165,7 @@ async function route(request,env) {
       const id=crypto.randomUUID(),comment={postId,authorUid:auth.localId,authorName:profile.name,text,createdAt:Date.now()};
       await putDoc(env,"social_comments",id,comment);
       await putDoc(env,"social_posts",postId,{...post,commentsCount:(post.commentsCount||0)+1,updatedAt:Date.now()});
+      await notify(env,post.authorUid,"comment","أضاف شخص تعليقاً على منشورك",auth.localId);
       return json({success:true,comment:{id,...comment}});
     }
     if(method==="GET"&&path==="/api/social/comments"){
@@ -176,6 +185,7 @@ async function route(request,env) {
       const target=await getDoc(env,"social_users",toUid);if(!target||target.disabled)return json({success:false,message:"المستخدم غير موجود"},404);
       const id=[auth.localId,toUid].sort().join("_");
       await putDoc(env,"social_friend_requests",id,{fromUid:auth.localId,toUid,status:"pending",fromName:profile.name,createdAt:Date.now()});
+      await notify(env,toUid,"friend_request","أرسل لك "+profile.name+" طلب صداقة",auth.localId);
       return json({success:true,message:"تم إرسال طلب الصداقة"});
     }
     if(method==="POST"&&path==="/api/social/friends/respond"){
@@ -184,6 +194,7 @@ async function route(request,env) {
       if(!req||req.toUid!==auth.localId||req.status!=="pending")return json({success:false,message:"طلب الصداقة غير متاح"},404);
       if(action==="accept"){
         await putDoc(env,"social_friendships",[req.fromUid,req.toUid].sort().join("_"),{members:[req.fromUid,req.toUid],createdAt:Date.now()});
+        await notify(env,req.fromUid,"friend_accept","تم قبول طلب الصداقة",auth.localId);
       }
       await putDoc(env,"social_friend_requests",id,{...req,status:action==="accept"?"accepted":"rejected",updatedAt:Date.now()});
       return json({success:true});
@@ -218,7 +229,8 @@ async function route(request,env) {
       if(!friend)return json({success:false,message:"يمكنك مراسلة أصدقائك فقط"},403);
       const all=await listDocs(env,"social_chats",300),existing=all.find(c=>(c.members||[]).includes(auth.localId)&&(c.members||[]).includes(other));
       if(existing)return json({success:true,chat:existing});
-      const id=crypto.randomUUID(),chat={members:[auth.localId,other],memberNames:{[auth.localId]:profile.name},createdAt:Date.now(),updatedAt:Date.now(),lastMessage:""};
+      const otherProfile=await getDoc(env,"social_users",other);
+      const id=crypto.randomUUID(),chat={members:[auth.localId,other],memberNames:{[auth.localId]:profile.name,[other]:otherProfile?.name||"عضو"},createdAt:Date.now(),updatedAt:Date.now(),lastMessage:""};
       await putDoc(env,"social_chats",id,chat);
       return json({success:true,chat:{id,...chat}});
     }
@@ -236,11 +248,24 @@ async function route(request,env) {
       const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text,createdAt:Date.now(),readBy:[auth.localId]};
       await putDoc(env,"social_messages",id,message);
       await putDoc(env,"social_chats",chatId,{...chat,lastMessage:text.slice(0,120),updatedAt:Date.now()});
+      const recipient=(chat.members||[]).find(x=>x!==auth.localId);
+      await notify(env,recipient,"message","رسالة جديدة من "+profile.name,auth.localId);
       return json({success:true,message:{id,...message}});
     }
     if(method==="GET"&&path==="/api/social/requests"){
       const {auth}=await mustUser(request,env),all=await listDocs(env,"social_friend_requests",300);
       return json({success:true,requests:all.filter(r=>r.toUid===auth.localId&&r.status==="pending")});
+    }
+    if(method==="GET"&&path==="/api/social/notifications"){
+      const {auth}=await mustUser(request,env);
+      const notifications=(await listDocs(env,"social_notifications",500)).filter(n=>n.toUid===auth.localId).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,100);
+      return json({success:true,notifications});
+    }
+    if(method==="POST"&&path==="/api/social/notifications/read"){
+      const {auth}=await mustUser(request,env),id=safeText(body.id,100),item=await getDoc(env,"social_notifications",id);
+      if(!item||item.toUid!==auth.localId)return json({success:false,message:"الإشعار غير موجود"},404);
+      await putDoc(env,"social_notifications",id,{...item,read:true});
+      return json({success:true});
     }
     if(method==="GET"&&path==="/api/social/me"){
       const {profile}=await mustUser(request,env);return json({success:true,profile});
