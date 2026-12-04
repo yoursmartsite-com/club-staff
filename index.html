@@ -2060,11 +2060,11 @@ window.renderChannels=function(){
  };
  window.closeSocialMoreMenu=function(fromPop){
    if(!menu)return;menu.classList.remove('open');
-   if(menuHistory){menuHistory=false;if(!fromPop&&history.state?.socialMenu)history.back();}
+   if(menuHistory){menuHistory=false;if(!fromPop&&history.state?.socialMenu)history.replaceState({socialApp:true},'','#app');}
  };
  window.moreGo=function(tab){
    if(menu)menu.classList.remove('open');
-   if(menuHistory){menuHistory=false;if(history.state?.socialMenu)history.back();}
+   if(menuHistory){menuHistory=false;if(history.state?.socialMenu)history.replaceState({socialApp:true},'','#app');}
    if(tab)window.switchTab(tab);
  };
  window.addEventListener('popstate',function(){
