@@ -562,6 +562,7 @@
     }
 
   </style>
+<script type="module">import { Contacts } from "https://esm.sh/@capacitor/contacts@8.0.0"; window.NexusNativeContacts=Contacts;</script>
 </head>
 <body class="social-locked">
   <section id="socialAuth" class="auth-shell">
@@ -574,6 +575,7 @@
         <div id="registerFields" class="hidden">
           <label for="authName">الاسم الظاهر</label><input id="authName" type="text" autocomplete="name" placeholder="اسمك" />
           <label for="authUsername">اسم المستخدم</label><input id="authUsername" type="text" autocomplete="username" placeholder="مثال: ibrahim_01" />
+          <label for="authPhone">رقم الموبايل</label><input id="authPhone" type="tel" autocomplete="tel" placeholder="+20 10xxxxxxxx" />
         </div>
         <label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com" />
         <label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل" />
@@ -726,6 +728,8 @@
           <h2 style="margin-bottom:8px">اكتشف الأعضاء</h2>
           <p class="muted" style="margin-bottom:14px">ابحث باسم المستخدم وأرسل طلب صداقة للتواصل وبدء محادثة خاصة.</p>
           <div class="row"><input id="peopleSearch" type="text" placeholder="اسم المستخدم أو الاسم..." style="flex:1"><button class="btn" onclick="searchPeople()">بحث</button></div>
+          <div class="card" style="margin-top:14px"><h3>مزامنة جهات الاتصال</h3><p class="muted" style="font-size:12px;margin:6px 0 10px">اعثر على أصدقائك الموجودين في Social. يتم إرسال بصمات أرقام فقط للمطابقة، وليس أسماء جهات اتصالك.</p><button class="btn" type="button" onclick="syncDeviceContacts()">مزامنة أرقام الهاتف</button><div id="contactSyncResults" style="display:grid;gap:8px;margin-top:10px"></div></div>
+          <div class="card" style="margin-top:14px"><h3>أشخاص قريبون منك</h3><p class="muted" style="font-size:12px;margin:6px 0 10px">اختياري. لن يظهر موقعك إلا عند تشغيل المشاركة، ويمكنك إيقافها في أي وقت.</p><div class="row"><button class="btn" type="button" onclick="toggleNearby(true)">تفعيل الظهور للقريبين</button><button class="btn secondary" type="button" onclick="toggleNearby(false)">إيقاف الظهور</button></div><div id="nearbyResults" style="display:grid;gap:8px;margin-top:10px"></div></div>
           <div id="peopleResults" style="display:grid;gap:10px;margin-top:14px"></div>
         </div>
         <div class="card" style="margin-top:16px">
@@ -785,6 +789,10 @@
             <div>
               <label class="muted">الاسم الظاهر</label>
               <input id="profileNameInput" type="text" />
+            </div>
+            <div>
+              <label class="muted">رقم الموبايل لمزامنة الأصدقاء</label>
+              <input id="profilePhoneInput" type="tel" autocomplete="tel" placeholder="+20 10xxxxxxxx" />
             </div>
             <div>
               <label class="muted">النبذة التعريفية</label>
@@ -1050,6 +1058,7 @@
       if (tab === "profile") {
         document.getElementById("profileNameInput").value = state.profile.name;
         document.getElementById("profileBioInput").value = state.profile.bio;
+        document.getElementById("profilePhoneInput").value = state.profile.phone||"";
       }
       renderCurrentTab();
     }
@@ -1627,7 +1636,7 @@
     try {
       const payload={email:$("authEmail").value.trim(),password:$("authPassword").value};
       const path=authMode==="register"?"/api/social/register":"/api/social/login";
-      if(authMode==="register"){payload.name=$("authName").value.trim();payload.username=$("authUsername").value.trim();}
+      if(authMode==="register"){payload.name=$("authName").value.trim();payload.username=$("authUsername").value.trim();payload.phone=$("authPhone").value.trim();}
       const result=await api(path,{method:"POST",body:JSON.stringify(payload)});
       socialToken=result.idToken;localStorage.setItem(TOKEN_KEY,socialToken);
       await enterApp(result.profile);
@@ -1644,7 +1653,7 @@
     document.body.classList.remove("social-locked");
     $("socialAuth").classList.add("hidden");
     window.socialUid=profile.uid||profile.id||"";
-    state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||"",uid:window.socialUid};
+    state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||"",phone:profile.phone||"",uid:window.socialUid};
     state.posts=[];state.stories=[];state.chats=[];state.channels=[];state.notifications=[];
     saveState();
     await Promise.all([loadFeed(),loadStories(),loadChats(),loadChannels(),loadNotifications()]);
@@ -1847,7 +1856,7 @@
   };
   window.saveProfile=async function() {
     try {
-      const data=await api("/api/social/profile",{method:"POST",body:JSON.stringify({name:$("profileNameInput").value.trim(),bio:$("profileBioInput").value.trim()})});
+      const data=await api("/api/social/profile",{method:"POST",body:JSON.stringify({name:$("profileNameInput").value.trim(),bio:$("profileBioInput").value.trim(),phone:$("profilePhoneInput").value.trim()})});
       state.profile={...state.profile,...data.profile};saveState();showToast("تم حفظ الملف الشخصي على الحساب");
     } catch(error){showToast(error.message);}
   };
@@ -1932,5 +1941,51 @@ window.renderChannels=function(){
   return '<div class="card"><div class="row"><strong>📢 '+window.socialEsc(c.name)+'</strong><span class="platform-tag tag-tg">'+window.socialEsc(c.folder||"مجتمع")+'</span></div><p class="post-copy">'+window.socialEsc(c.text||"")+'</p><div class="muted">بواسطة '+window.socialEsc(c.ownerName||"عضو")+'</div>'+poll+'</div>';
  }).join("")||'<div class="card feed-empty">لا توجد قنوات بعد. أنشئ أول قناة للمجتمع.</div>';
 };
-</script></body>
+</script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ function normalizePhone(raw){
+  let n=String(raw||"").replace(/[^0-9+]/g,"");
+  if(n.startsWith("00"))n="+"+n.slice(2);
+  if(n.startsWith("+"))return n;
+  n=n.replace(/\D/g,"");
+  if(n.startsWith("20"))return "+"+n;
+  if(n.startsWith("0"))return "+20"+n.slice(1);
+  if(/^1[0125]\d{8}$/.test(n))return "+20"+n;
+  return n.length>=10?"+"+n:"";
+ }
+ async function phoneHash(raw){
+  const n=normalizePhone(raw);if(!n)return "";
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n));
+  return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");
+ }
+ window.syncDeviceContacts=async function(){
+  const box=$("contactSyncResults");box.textContent="جارٍ طلب إذن جهات الاتصال...";
+  try{
+   if(!window.NexusNativeContacts?.find)throw new Error("مزامنة جهات الاتصال متاحة داخل تطبيق Android بعد تثبيت النسخة الجديدة فقط.");
+   const result=await window.NexusNativeContacts.find({fields:["name","phoneNumbers"],hasPhoneNumber:true});
+   const rows=[];
+   for(const c of result.contacts||[])for(const p of c.phoneNumbers||[]){const h=await phoneHash(p.value);if(h)rows.push(h);}
+   const hashes=[...new Set(rows)];
+   if(!hashes.length){box.textContent="لم يتم العثور على أرقام صالحة.";return;}
+   const data=await window.socialApi("/api/social/contacts/match",{method:"POST",body:JSON.stringify({hashes})});
+   box.innerHTML=data.matches.map(m=>'<div class="row card"><strong>'+window.socialEsc(m.name)+'</strong><span class="muted">@'+window.socialEsc(m.username||"")+'</span><button class="btn" onclick="sendFriendRequest(\''+window.socialEsc(m.uid)+'\')">إضافة صديق</button></div>').join("")||'<p class="muted">لا يوجد من جهات اتصالك على Social حتى الآن.</p>';
+   showToast("اكتملت مزامنة جهات الاتصال");
+  }catch(e){box.textContent=e.message||"تعذرت المزامنة";}
+ };
+ window.toggleNearby=async function(enabled){
+  const box=$("nearbyResults");
+  try{
+   if(!enabled){await window.socialApi("/api/social/nearby",{method:"POST",body:JSON.stringify({enabled:false})});box.textContent="تم إيقاف مشاركة موقعك.";return;}
+   if(!navigator.geolocation)throw new Error("الموقع الجغرافي غير مدعوم.");
+   box.textContent="جارٍ طلب إذن الموقع...";
+   const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+   const data=await window.socialApi("/api/social/nearby",{method:"POST",body:JSON.stringify({enabled:true,latitude:pos.coords.latitude,longitude:pos.coords.longitude})});
+   box.innerHTML='<p class="muted">مشاركة موقعك مفعلة لمدة 15 دقيقة. اضغط تفعيل مرة أخرى لتحديثها.</p>'+data.nearby.map(p=>'<div class="row card"><strong>'+window.socialEsc(p.name)+'</strong><span class="muted">على بعد '+p.distanceKm+' كم</span></div>').join("");
+  }catch(e){box.textContent=e.message||"تعذر استخدام الموقع";}
+ };
+})();
+</script>
+</body>
 </html>
