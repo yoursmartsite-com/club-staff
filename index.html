@@ -1523,6 +1523,7 @@
     if(!response.ok||data.success===false) throw new Error(data.message||"تعذر تنفيذ الطلب");
     return data;
   }
+  window.socialApi=api; window.socialEsc=esc;
   function setAuthMode(mode) {
     authMode=mode;
     $("loginTab").classList.toggle("active",mode==="login");
@@ -1555,10 +1556,12 @@
   async function enterApp(profile) {
     document.body.classList.remove("social-locked");
     $("socialAuth").classList.add("hidden");
-    state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||""};
+    window.socialUid=profile.uid||profile.id||"";
+    state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||"",uid:window.socialUid};
     state.posts=[];state.stories=[];state.chats=[];state.notifications=[];
     saveState();
     await Promise.all([loadFeed(),loadStories(),loadChats()]);
+    if(window.loadFriendRequests)await window.loadFriendRequests();
     renderCurrentTab();updateBadges();
     if(refreshTimer)clearInterval(refreshTimer);
     refreshTimer=setInterval(()=>{if(!document.hidden){loadFeed();loadStories();if(currentTab==="chats")loadChats();}},15000);
@@ -1581,7 +1584,7 @@
   async function loadChats() {
     try {
       const data=await api("/api/social/chats");
-      state.chats=data.chats.map(c=>({id:c.id,name:(c.members||[]).filter(x=>x!==state.profile.uid).join(", ")||"محادثة",status:"محادثة خاصة",messages:[]}));
+      state.chats=data.chats.map(c=>({id:c.id,name:c.memberNames?.[(c.members||[]).find(x=>x!==window.socialUid)]||"محادثة خاصة",status:"محادثة خاصة",messages:[]}));
       if(!activeChatId||!state.chats.some(c=>c.id===activeChatId))activeChatId=state.chats[0]?.id||null;
       if(currentTab==="chats")renderChats();
     } catch(error){console.warn("chats",error);}
@@ -1691,23 +1694,25 @@ window.searchPeople=async function(){
  if(!q){box.textContent="اكتب اسماً أو اسم مستخدم للبحث.";return;}
  box.textContent="جارٍ البحث...";
  try{
-  const data=await api("/api/social/people?q="+encodeURIComponent(q.replace(/^@/,"")));
-  box.innerHTML=data.people.map(p=>'<div class="row card"><div><strong>'+esc(p.name)+'</strong><div class="muted">@'+esc(p.username)+'</div><div class="muted">'+esc(p.bio||"")+'</div></div><button class="btn" onclick="sendFriendRequest(\''+esc(p.uid)+'\')">إضافة صديق</button></div>').join("")||'<p class="muted">لم يتم العثور على أعضاء.</p>';
+  const data=await window.socialApi("/api/social/people?q="+encodeURIComponent(q.replace(/^@/,"")));
+  box.innerHTML=data.people.map(p=>'<div class="row card"><div><strong>'+window.socialEsc(p.name)+'</strong><div class="muted">@'+window.socialEsc(p.username)+'</div><div class="muted">'+window.socialEsc(p.bio||"")+'</div></div><button class="btn" onclick="sendFriendRequest(\''+window.socialEsc(p.uid)+'\')">إضافة صديق</button></div>').join("")||'<p class="muted">لم يتم العثور على أعضاء.</p>';
  }catch(e){box.textContent=e.message;}
 };
 window.sendFriendRequest=async function(uid){
- try{await api("/api/social/friends/request",{method:"POST",body:JSON.stringify({toUid:uid})});showToast("تم إرسال طلب الصداقة");}
+ try{await window.socialApi("/api/social/friends/request",{method:"POST",body:JSON.stringify({toUid:uid})});showToast("تم إرسال طلب الصداقة");}
  catch(e){showToast(e.message);}
 };
 window.loadFriendRequests=async function(){
  const box=document.getElementById("friendRequests");if(!box)return;
  try{
-  const data=await api("/api/social/requests");
-  box.innerHTML=data.requests.map(r=>'<div class="row"><strong>'+esc(r.fromName||"عضو")+'</strong><div><button class="btn" onclick="respondFriend(\''+esc(r.id)+'\',\'accept\')">قبول</button> <button class="btn secondary" onclick="respondFriend(\''+esc(r.id)+'\',\'reject\')">رفض</button></div></div>').join("")||'<p class="muted">لا توجد طلبات جديدة.</p>';
+  const data=await window.socialApi("/api/social/requests");
+  box.innerHTML=data.requests.map(r=>'<div class="row"><strong>'+window.socialEsc(r.fromName||"عضو")+'</strong><div><button class="btn" onclick="respondFriend(\''+window.socialEsc(r.id)+'\',\'accept\')">قبول</button> <button class="btn secondary" onclick="respondFriend(\''+window.socialEsc(r.id)+'\',\'reject\')">رفض</button></div></div>').join("")||'<p class="muted">لا توجد طلبات جديدة.</p>';
  }catch(e){box.textContent=e.message;}
 };
+const originalSwitchTab=window.switchTab;
+window.switchTab=function(tab){originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
 window.respondFriend=async function(id,action){
- try{await api("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
+ try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
 };
 </script></body>
