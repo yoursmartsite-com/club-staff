@@ -1,0 +1,18 @@
+{
+  "appId": "com.nexus.social",
+  "appName": "Nexus Social",
+  "webDir": "www",
+  "server": {
+    "url": "https://yoursmartsite-com.github.io/club-staff/",
+    "cleartext": false,
+    "allowNavigation": [
+      "yoursmartsite-com.github.io",
+      "club-staff-apideploy.fibrahem865.workers.dev",
+      "res.cloudinary.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
