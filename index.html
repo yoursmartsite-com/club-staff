@@ -1651,10 +1651,26 @@
     $("authError").textContent="";
   }
   window.forgotSocialPassword=async function(){
-    const email=$("authEmail").value.trim();
-    if(!email){$("authError").textContent="اكتب بريدك الإلكتروني أولاً";return;}
-    try{const result=await api("/api/social/forgot-password",{method:"POST",body:JSON.stringify({email})});$("authError").textContent=result.message;}
-    catch(error){$("authError").textContent=error.message;}
+    const emailInput=document.getElementById("authEmail");
+    const errorBox=document.getElementById("authError");
+    const button=document.getElementById("forgotPasswordBtn");
+    const setResetMessage=(message)=>{
+      if(errorBox){errorBox.textContent=message;errorBox.style.display="block";}
+      else if(typeof showToast==="function")showToast(message);
+      else window.alert(message);
+    };
+    const email=(emailInput?.value||"").trim();
+    if(!email){setResetMessage("اكتب البريد الإلكتروني المسجل في حسابك أولاً");emailInput?.focus();return;}
+    if(button)button.disabled=true;
+    setResetMessage("جارٍ إرسال رابط استعادة كلمة المرور...");
+    try{
+      const result=await api("/api/social/forgot-password",{method:"POST",body:JSON.stringify({email})});
+      setResetMessage(result?.message||"لو البريد مسجل، هيوصلك رابط استعادة كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.");
+    }catch(error){
+      setResetMessage(error?.message||"تعذر إرسال رابط الاستعادة الآن. حاول مرة أخرى.");
+    }finally{
+      if(button)button.disabled=false;
+    }
   };
   async function authenticate(event) {
     event.preventDefault(); $("authSubmit").disabled=true; $("authError").textContent="جارٍ الاتصال...";
