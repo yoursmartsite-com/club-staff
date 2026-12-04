@@ -1529,6 +1529,13 @@
     return data;
   }
   window.socialApi=api; window.socialEsc=esc; window.socialLoadChannels=loadChannels;
+  window.renderNotifications=function(){
+    const el=$("notificationsList");if(!el)return;
+    el.replaceChildren();
+    if(!state.notifications.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد إشعارات.";el.appendChild(empty);return;}
+    state.notifications.forEach(n=>{const item=document.createElement("div");item.className="card";item.style.padding="12px 16px";item.textContent="🔔 "+String(n.text||"إشعار جديد");el.appendChild(item);});
+  };
+
   window.handlePostImage=async function(event){
     const file=event.target.files?.[0];if(!file)return;
     if(!file.type.startsWith("image/")){showToast("اختر ملف صورة فقط");event.target.value="";return;}
