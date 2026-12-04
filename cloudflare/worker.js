@@ -125,8 +125,9 @@ async function canViewPost(env,post,viewerUid){
 }
 async function notify(env,toUid,type,text,actorUid){
   if(!toUid||toUid===actorUid)return;
+  const actor=actorUid?await getDoc(env,"social_users",actorUid):null;
   const id=crypto.randomUUID();
-  await putDoc(env,"social_notifications",id,{toUid,type,text,actorUid,read:false,createdAt:Date.now()});
+  await putDoc(env,"social_notifications",id,{toUid,type,text,actorUid,actorName:actor?.name||"عضو",actorAvatar:actor?.avatar||"",read:false,createdAt:Date.now()});
 }
 async function route(request,env) {
   const url=new URL(request.url),path=url.pathname,method=request.method;
@@ -388,7 +389,12 @@ async function route(request,env) {
     if(method==="GET"&&path==="/api/social/notifications"){
       const {auth}=await mustUser(request,env);
       const notifications=(await listDocs(env,"social_notifications",500)).filter(n=>n.toUid===auth.localId).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,100);
-      return json({success:true,notifications});
+      const enriched=await Promise.all(notifications.map(async n=>{
+        if(n.actorName&&n.actorAvatar!==undefined)return n;
+        const actor=n.actorUid?await getDoc(env,"social_users",n.actorUid):null;
+        return {...n,actorName:n.actorName||actor?.name||"عضو",actorAvatar:n.actorAvatar||actor?.avatar||""};
+      }));
+      return json({success:true,notifications:enriched});
     }
     if(method==="POST"&&path==="/api/social/notifications/read"){
       const {auth}=await mustUser(request,env),id=safeText(body.id,100),item=await getDoc(env,"social_notifications",id);
