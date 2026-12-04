@@ -1,0 +1,23 @@
+name: Smoke test social app
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check GitHub Pages
+        run: |
+          set -e
+          code=$(curl -L -sS -o /tmp/site.html -w "%{http_code}" https://yoursmartsite-com.github.io/club-staff/)
+          test "$code" = "200"
+          grep -qi "NEXUS\|RAHAF\|SOCIAL" /tmp/site.html
+          echo "GitHub Pages is reachable."
+      - name: Check Cloudflare API health
+        run: |
+          set -e
+          curl -fsS https://club-staff-apideploy.fibrahem865.workers.dev/api/health -o /tmp/health.json
+          grep -q '"success":true' /tmp/health.json
+          grep -q '"firebaseConfigured":true' /tmp/health.json
+          echo "Cloudflare API health check passed."
