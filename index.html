@@ -573,7 +573,7 @@
 .more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .more-tile{min-height:94px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:13px;cursor:pointer;padding:12px 6px}
 .more-tile:active{transform:scale(.98);background:var(--surface-3)}
-.more-tile .line-icon{width:25px;height:25px;flex-basis:25px;color:var(--primary)}
+.more-tile .line-icon{width:27px;height:27px;flex-basis:27px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}.more-action{display:flex;align-items:center;gap:9px}.more-action .line-icon{width:21px;height:21px;flex:0 0 21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}.sidebar{display:none!important}.layout{grid-template-columns:minmax(0,1fr)!important}
 .more-section-title{font-size:12px;color:var(--muted);margin:18px 2px 9px}
 .more-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .more-action{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-weight:650;text-align:right}
@@ -626,44 +626,13 @@
     </div>
 
     <div class="top-actions">
-      <button class="icon-btn more-menu-btn" type="button" onclick="openSocialMoreMenu()" aria-label="القائمة">☰ القائمة</button>
-      <button class="icon-btn" onclick="toggleSound()" id="soundBtn" title="الصوت"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> صوت</button>
-      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="المظهر"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg> نهاري</button>
-      <button class="icon-btn" onclick="openLockModal()" title="قفل PIN">🔒 قفل</button>
-      <button class="icon-btn" onclick="switchTab('notifications')">
-        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg> إشعارات
-        <span id="notifBadge" class="counter-pill">0</span>
+      <button class="icon-btn more-menu-btn" type="button" onclick="openSocialMoreMenu()" aria-label="القائمة">
+        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> القائمة
       </button>
-    </div>
-  </header>
+    </div>  </header>
 
   <div class="layout">
     <!-- القائمة الجانبية -->
-    <aside class="sidebar">
-      <button class="nav-item active" data-tab="feed" onclick="switchTab('feed')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg> الرئيسية</span>
-        <span class="platform-tag tag-fb">فيسبوك</span>
-      </button>
-      <button class="nav-item" data-tab="chats" onclick="switchTab('chats')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg> المحادثات</span>
-        <span class="platform-tag tag-wa">رسائل</span>
-      </button>
-      <button class="nav-item" data-tab="people" onclick="switchTab('people')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> الأصدقاء</span>
-      </button>
-      <button class="nav-item" data-tab="channels" onclick="switchTab('channels')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 11 18-5v12L3 13z"/><path d="M11.6 14.8 13 21H8l-1.5-7.5"/><path d="M3 11v2"/></svg> القنوات</span>
-        <span class="platform-tag tag-tg">تليجرام</span>
-      </button>
-      <button class="nav-item" data-tab="saved" onclick="switchTab('saved')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg> المحفوظات</span>
-        <span id="savedCount" class="muted">0</span>
-      </button>
-      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
-        <span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg> حسابي</span>
-      </button>
-    </aside>
-
     <!-- المحتوى الرئيسي -->
     <main class="main-content">
       <!-- 1. الرئيسية -->
@@ -835,25 +804,16 @@
   <div id="socialMoreMenu" class="social-more-overlay" onclick="if(event.target===this)closeSocialMoreMenu()">
     <div class="social-more-panel" role="dialog" aria-modal="true" aria-label="قائمة Social">
       <div class="more-head"><div><h2>القائمة</h2><div class="muted">كل أقسام Social في مكان واحد</div></div><button class="more-close" onclick="closeSocialMoreMenu()" aria-label="إغلاق">×</button></div>
-      <div class="more-grid">
-        <button class="more-tile" onclick="moreGo('feed')"><span>⌂</span>الرئيسية</button>
-        <button class="more-tile" onclick="moreGo('people')"><span>♙</span>الأصدقاء</button>
-        <button class="more-tile" onclick="moreGo('chats')"><span>▤</span>المحادثات</button>
-        <button class="more-tile" onclick="moreGo('channels')"><span>◉</span>القنوات والمجتمع</button>
-        <button class="more-tile" onclick="moreGo('saved')"><span>▣</span>المحفوظات</button>
-        <button class="more-tile" onclick="moreGo('notifications')"><span>♧</span>الإشعارات</button>
-        <button class="more-tile" onclick="moreGo('profile')"><span>◉</span>حسابي والملف الشخصي</button>
-      </div>
-      <div class="more-section-title">اختصارات وإعدادات</div>
+      <div class="more-grid">\n        <button class="more-tile" onclick="moreGo('feed')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#3b82f6"><path d="M3 10l9-7 9 7M5 9v11h14V9M9 20v-6h6v6"/></svg>الرئيسية</button>\n        <button class="more-tile" onclick="moreGo('people')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#22c55e"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>الأصدقاء</button>\n        <button class="more-tile" onclick="moreGo('chats')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#06b6d4"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8z"/></svg>المحادثات</button>\n        <button class="more-tile" onclick="moreGo('channels')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#a78bfa"><path d="M3 11l18-5v12L3 13zM11.6 14.8L13 21H8l-1.5-7.5M3 11v2"/></svg>القنوات والمجتمع</button>\n        <button class="more-tile" onclick="moreGo('saved')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#f59e0b"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>المحفوظات</button>\n        <button class="more-tile" onclick="moreGo('notifications')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#f97316"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>الإشعارات</button>\n        <button class="more-tile" onclick="moreGo('profile')"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#ec4899"><path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>حسابي والملف الشخصي</button>\n      </div>\n      <div class="more-section-title">اختصارات وإعدادات</div>
       <div class="more-actions">
-        <button class="more-action" onclick="closeSocialMoreMenu();document.getElementById('people')?.scrollIntoView({behavior:'smooth'})">مزامنة جهات الاتصال</button>
-        <button class="more-action" onclick="closeSocialMoreMenu();switchTab('people');setTimeout(()=>document.getElementById('nearbyToggle')?.scrollIntoView({behavior:'smooth'}),100)">الأشخاص القريبون</button>
-        <button class="more-action" onclick="closeSocialMoreMenu();toggleTheme()">تغيير المظهر</button>
-        <button class="more-action" onclick="closeSocialMoreMenu();openLockModal()">قفل التطبيق</button>
-        <button class="more-action" onclick="closeSocialMoreMenu();exportBackup()">تصدير نسخة احتياطية</button>
-        <button class="more-action" onclick="closeSocialMoreMenu();logoutSocial()">تسجيل الخروج</button>
-      </div>
-    </div>
+        <button class="more-action" onclick="closeSocialMoreMenu();switchTab('people');setTimeout(()=>document.getElementById('syncContactsBtn')?.scrollIntoView({behavior:'smooth'}),100)"><svg class="line-icon" viewBox="0 0 24 24" style="color:#22c55e"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8M19 8v6m-3-3h6"/></svg> مزامنة جهات الاتصال</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();switchTab('people');setTimeout(()=>document.getElementById('nearbyToggle')?.scrollIntoView({behavior:'smooth'}),100)"><svg class="line-icon" viewBox="0 0 24 24" style="color:#06b6d4"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg> الأشخاص القريبون</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();toggleSound()" ><svg class="line-icon" viewBox="0 0 24 24" style="color:#0ea5e9"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> الصوت</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();toggleTheme()"><svg class="line-icon" viewBox="0 0 24 24" style="color:#eab308"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2"/></svg> المظهر</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();openLockModal()"><svg class="line-icon" viewBox="0 0 24 24" style="color:#a78bfa"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> قفل التطبيق</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();exportBackup()"><svg class="line-icon" viewBox="0 0 24 24" style="color:#14b8a6"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg> نسخة احتياطية</button>
+        <button class="more-action" onclick="closeSocialMoreMenu();logoutSocial()"><svg class="line-icon" viewBox="0 0 24 24" style="color:#ef4444"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg> تسجيل الخروج</button>
+      </div>    </div>
   </div>
 
   <!-- نافذة استطلاع الرأي -->
