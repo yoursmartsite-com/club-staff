@@ -9,6 +9,7 @@ on:
       - "icon.svg"
       - "capacitor.config.json"
       - "package.json"
+      - "www/**"
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
