@@ -53,11 +53,16 @@ jobs:
               "android.permission.RECORD_AUDIO",
               "android.permission.ACCESS_FINE_LOCATION",
               "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.POST_NOTIFICATIONS"
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.READ_CONTACTS"
           ]
           insert = "".join(f'    <uses-permission android:name="{x}" />\\n' for x in permissions)
           s = s.replace("<application", insert + "    <application", 1)
-          s = s.replace('android:label="@string/app_name"', 'android:label="Nexus Social"')
+          s = s.replace('android:label="@string/app_name"', 'android:label="Social"')
+          s = s.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ic_social"')
+          d = Path("android/app/src/main/res/drawable")
+          d.mkdir(parents=True, exist_ok=True)
+          (d / "ic_social.xml").write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="128" android:viewportHeight="128"><path android:fillColor="#0B1120" android:pathData="M0,0h128v128h-128z"/><path android:fillColor="#22C55E" android:pathData="M46,30a18,18 0,1 0,0.1 0M14,103c2,-20 15,-31 32,-31s30,11 32,31z"/><path android:fillColor="#38BDF8" android:pathData="M83,32a15,15 0,1 0,0.1 0M70,78c7,-9 17,-12 27,-8 10,4 16,15 17,33H82c-1,-10 -5,-18 -12,-25z"/></vector>''')
           p.write_text(s)
           PY
 
