@@ -1,0 +1,16 @@
+{
+  "name": "nexus-social-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android shell for Nexus Social web platform",
+  "scripts": {
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}
