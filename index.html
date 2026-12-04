@@ -1561,13 +1561,13 @@
     $("socialAuth").classList.add("hidden");
     window.socialUid=profile.uid||profile.id||"";
     state.profile={...state.profile,name:profile.name||"عضو",bio:profile.bio||"",avatar:profile.avatar||"",username:profile.username||"",uid:window.socialUid};
-    state.posts=[];state.stories=[];state.chats=[];state.notifications=[];
+    state.posts=[];state.stories=[];state.chats=[];state.channels=[];state.notifications=[];
     saveState();
-    await Promise.all([loadFeed(),loadStories(),loadChats(),loadNotifications()]);
+    await Promise.all([loadFeed(),loadStories(),loadChats(),loadChannels(),loadNotifications()]);
     if(window.loadFriendRequests)await window.loadFriendRequests();
     renderCurrentTab();updateBadges();
     if(refreshTimer)clearInterval(refreshTimer);
-    refreshTimer=setInterval(()=>{if(!document.hidden){loadFeed();loadStories();loadNotifications();if(currentTab==="chats")loadChats();}},15000);
+    refreshTimer=setInterval(()=>{if(!document.hidden){loadFeed();loadStories();loadChannels();loadNotifications();if(currentTab==="chats")loadChats();}},15000);
   }
   async function loadFeed() {
     try {
@@ -1580,6 +1580,7 @@
       if(currentTab==="feed")renderPosts();
     } catch(error){showToast(error.message);if(/سجّل الدخول|انتهت جلسة/.test(error.message)){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
   }
+  async function loadChannels() { try {const data=await api("/api/social/channels");state.channels=data.channels;if(currentTab==="channels")renderChannels();} catch(error){console.warn("channels",error);} }
   async function loadNotifications() {
     try {
       const data=await api("/api/social/notifications");
@@ -1732,6 +1733,34 @@ window.switchTab=function(tab){originalSwitchTab(tab);if(tab==="people")window.l
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
+};
+</script><script>
+window.createChannel=async function(){
+ const name=prompt("اسم القناة:");if(!name||!name.trim())return;
+ const folder=prompt("التصنيف (تقنية / مجتمع / أخبار):","مجتمع")||"مجتمع";
+ const text=prompt("وصف أو أول منشور للقناة:","أهلاً بكم")||"";
+ try{await window.socialApi("/api/social/channels",{method:"POST",body:JSON.stringify({name,folder,text})});await loadChannels();showToast("تم إنشاء القناة");}
+ catch(e){showToast(e.message);}
+};
+window.openPollModal=function(){if(!state.channels.length)return showToast("أنشئ قناة أولاً");$("pollModal").classList.add("open");};
+window.submitPoll=async function(){
+ const channel=state.channels[0],question=$("pollQuestion").value.trim();
+ const options=[$("pollOpt1").value,$("pollOpt2").value,$("pollOpt3").value].map(x=>x.trim()).filter(Boolean);
+ if(!channel||!question||options.length<2)return showToast("أدخل السؤال وخيارين على الأقل");
+ try{await window.socialApi("/api/social/channels/poll",{method:"POST",body:JSON.stringify({channelId:channel.id,question,options})});closeModal("pollModal");await loadChannels();showToast("تم نشر الاستطلاع");}
+ catch(e){showToast(e.message);}
+};
+window.votePoll=async function(channelId,index){
+ try{await window.socialApi("/api/social/channels/vote",{method:"POST",body:JSON.stringify({channelId,index})});await loadChannels();showToast("تم تسجيل صوتك");}
+ catch(e){showToast(e.message);}
+};
+window.renderChannels=function(){
+ const folder=$("channelFolderFilter").value,q=$("globalSearch").value.trim().toLowerCase();
+ const list=state.channels.filter(c=>(folder==="all"||c.folder===folder)&&(!q||String(c.name).toLowerCase().includes(q)||String(c.text).toLowerCase().includes(q)));
+ $("channelsList").innerHTML=list.map(c=>{
+  const poll=c.poll?'<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px"><strong>📊 '+window.socialEsc(c.poll.question)+'</strong>'+c.poll.options.map((o,i)=>'<button class="poll-option" onclick="votePoll(\''+window.socialEsc(c.id)+'\','+i+')"><span>'+window.socialEsc(o.label)+'</span><span>'+Number(o.votes||0)+' صوت</span></button>').join("")+'</div>':"";
+  return '<div class="card"><div class="row"><strong>📢 '+window.socialEsc(c.name)+'</strong><span class="platform-tag tag-tg">'+window.socialEsc(c.folder||"مجتمع")+'</span></div><p class="post-copy">'+window.socialEsc(c.text||"")+'</p><div class="muted">بواسطة '+window.socialEsc(c.ownerName||"عضو")+'</div>'+poll+'</div>';
+ }).join("")||'<div class="card feed-empty">لا توجد قنوات بعد. أنشئ أول قناة للمجتمع.</div>';
 };
 </script></body>
 </html>
