@@ -4,10 +4,8 @@ compatibility_date = "2026-12-04"
 workers_dev = true
 
 # Keep FIREBASE_SERVICE_ACCOUNT_JSON as a Cloudflare Worker secret.
-# Optional runtime variables: APP_ORIGIN, FIREBASE_WEB_API_KEY.
+# Cloudinary unsigned upload identifiers are public configuration, not secrets.
 
-[[r2_buckets]]
-binding = "MEDIA_BUCKET"
-bucket_name = "nexus-social-media"
-
-# Set MEDIA_PUBLIC_URL in Cloudflare Worker Variables after enabling the R2 public domain.
+[vars]
+CLOUDINARY_CLOUD_NAME = "g21wbsl1"
+CLOUDINARY_UPLOAD_PRESET = "zein_rahaf_products"
