@@ -2012,7 +2012,11 @@ window.renderChannels=function(){
    if(!menu)return;menu.classList.remove('open');
    if(menuHistory){menuHistory=false;if(!fromPop&&history.state?.socialMenu)history.back();}
  };
- window.moreGo=function(tab){closeSocialMoreMenu();if(tab)window.switchTab(tab);};
+ window.moreGo=function(tab){
+   if(menu)menu.classList.remove('open');
+   if(menuHistory){menuHistory=false;history.replaceState({socialApp:true},'','#app');}
+   if(tab)window.switchTab(tab);
+ };
  window.addEventListener('popstate',function(){
    if(menu?.classList.contains('open')){closeSocialMoreMenu(true);return;}
    const layout=document.getElementById('chatLayout');
