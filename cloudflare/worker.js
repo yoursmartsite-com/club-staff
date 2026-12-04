@@ -124,6 +124,27 @@ async function notify(env,toUid,type,text,actorUid){
 async function route(request,env) {
   const url=new URL(request.url),path=url.pathname,method=request.method;
   if(method==="GET"&&(path==="/"||path==="/api/health"))return json({success:true,service:"NEXUS SOCIAL PRO API",status:"online",firebaseProject:PROJECT_ID,firebaseConfigured:Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON)});
+  if(method==="POST"&&path==="/api/social/audio-upload"){
+    try{
+      const {auth}=await mustUser(request,env);
+      const form=await request.formData(),file=form.get("file");
+      if(!file||typeof file.arrayBuffer!=="function")return json({success:false,message:"سجّل رسالة صوتية أولاً"},400);
+      const allowed={"audio/webm":true,"audio/ogg":true,"audio/mp4":true,"audio/mpeg":true,"audio/wav":true,"audio/x-wav":true};
+      if(!allowed[file.type])return json({success:false,message:"صيغة التسجيل الصوتي غير مدعومة على هذا الجهاز"},415);
+      if(file.size>10*1024*1024)return json({success:false,message:"الرسالة الصوتية يجب ألا تتجاوز 10 ميجابايت"},413);
+      const cloud=env.CLOUDINARY_CLOUD_NAME||"g21wbsl1";
+      const preset=env.CLOUDINARY_UPLOAD_PRESET||"zein_rahaf_products";
+      const upload=new FormData();
+      upload.append("file",file,file.name||"voice-message");
+      upload.append("upload_preset",preset);
+      upload.append("folder","nexus-social/audio");
+      upload.append("context","owner_uid="+auth.localId);
+      const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/video/upload",{method:"POST",body:upload});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"فشل رفع الرسالة الصوتية إلى Cloudinary");
+      return json({success:true,url:result.secure_url,publicId:result.public_id,provider:"cloudinary"});
+    }catch(error){const message=error.message||"تعذر رفع الرسالة الصوتية";return json({success:false,message},/سجّل الدخول|جلسة الدخول/.test(message)?401:500);}
+  }
   if(method==="POST"&&path==="/api/social/upload"){
     try{
       const {auth}=await mustUser(request,env);
@@ -302,14 +323,17 @@ async function route(request,env) {
     }
     if(method==="POST"&&path==="/api/social/messages"){
       const {auth,profile}=await mustUser(request,env),chatId=safeText(body.chatId,100),text=safeText(body.text,4000);
-      if(!text)return json({success:false,message:"اكتب رسالة"},400);
+      const audioUrl=safeText(body.audioUrl,1000),durationSeconds=Math.max(0,Math.min(120,Number(body.durationSeconds)||0));
+      if(!text&&!audioUrl)return json({success:false,message:"اكتب رسالة أو أرسل تسجيلاً صوتياً"},400);
+      if(audioUrl&&!/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(audioUrl))return json({success:false,message:"رابط الرسالة الصوتية غير صالح"},400);
       const chat=await getDoc(env,"social_chats",chatId);
       if(!chat||(chat.members||[]).indexOf(auth.localId)<0)return json({success:false,message:"غير مصرح بهذه المحادثة"},403);
-      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text,createdAt:Date.now(),readBy:[auth.localId]};
+      const id=crypto.randomUUID(),message={chatId,senderUid:auth.localId,senderName:profile.name,text, audioUrl:audioUrl||"",mediaType:audioUrl?"audio":"text",durationSeconds,createdAt:Date.now(),readBy:[auth.localId]};
       await putDoc(env,"social_messages",id,message);
-      await putDoc(env,"social_chats",chatId,{...chat,lastMessage:text.slice(0,120),updatedAt:Date.now()});
+      const preview=audioUrl?"🎤 رسالة صوتية":text;
+      await putDoc(env,"social_chats",chatId,{...chat,lastMessage:preview.slice(0,120),updatedAt:Date.now()});
       const recipient=(chat.members||[]).find(x=>x!==auth.localId);
-      await notify(env,recipient,"message","رسالة جديدة من "+profile.name,auth.localId);
+      await notify(env,recipient,"message",audioUrl?"رسالة صوتية جديدة من "+profile.name:"رسالة جديدة من "+profile.name,auth.localId);
       return json({success:true,message:{id,...message}});
     }
     if(method==="GET"&&path==="/api/social/requests"){
@@ -382,8 +406,8 @@ export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin")||"",headers=cors(origin,env);
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
-    const length=Number(request.headers.get("Content-Length")||0),uploadRequest=new URL(request.url).pathname==="/api/social/upload";
-    if(length>(uploadRequest?5.5*1024*1024:65536))return json({success:false,message:"حجم الطلب أكبر من المسموح"},413,headers);
+    const length=Number(request.headers.get("Content-Length")||0),uploadPath=new URL(request.url).pathname,uploadRequest=uploadPath==="/api/social/upload",audioUploadRequest=uploadPath==="/api/social/audio-upload";
+    if(length>(audioUploadRequest?10.5*1024*1024:uploadRequest?5.5*1024*1024:65536))return json({success:false,message:"حجم الطلب أكبر من المسموح"},413,headers);
     const response=await route(request,env),out=new Headers(response.headers);
     for(const [k,v] of Object.entries(headers))out.set(k,v);
     out.set("X-Content-Type-Options","nosniff");
