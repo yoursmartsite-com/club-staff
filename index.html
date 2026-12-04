@@ -1,554 +1,821 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام متابعة موظفي النادي والزي الرسمي</title>
+  <title>Nexus Social Pro — منصة تواصل متكاملة</title>
   <style>
-    :root {
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --wa: #22c55e;
+      --tg: #38bdf8;
+      --fb: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    :root[data-theme="light"] {
       --bg: #f1f5f9;
-      --card: #ffffff;
-      --primary: #0f3d5e;
-      --primary-2: #195a8a;
-      --accent: #d97706;
-      --ok: #15803d;
-      --warn: #b45309;
-      --err: #b91c1c;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
-      --border: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --wa: #16a34a;
+      --tg: #0284c7;
+      --fb: #2563eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
     }
 
     body {
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-2));
-      color: #fff;
-      padding: 16px 24px;
+    /* الشريط العلوي */
+    .topbar {
+      height: 64px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow);
     }
 
-    header h1 {
-      font-size: 1.25rem;
-    }
-
-    header p {
-      font-size: 0.85rem;
-      opacity: 0.9;
-    }
-
-    .role-switch {
+    .brand {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      white-space: nowrap;
     }
 
-    .container {
-      max-width: 1200px;
-      margin: 22px auto;
-      padding: 0 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-
-    h2, h3 {
-      color: var(--primary);
-      margin-bottom: 12px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-    }
-
-    .stat {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .stat small {
-      color: var(--muted);
-      display: block;
-      font-size: 0.8rem;
-    }
-
-    .stat strong {
-      font-size: 1.05rem;
-      color: var(--primary);
-    }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.92rem;
-      background: #fff;
-    }
-
-    .form-group {
-      margin-bottom: 12px;
-    }
-
-    button {
-      padding: 9px 14px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-      transition: 0.15s ease;
-    }
-
-    button:hover {
-      opacity: 0.92;
-    }
-
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-ok { background: var(--ok); color: #fff; }
-    .btn-err { background: var(--err); color: #fff; }
-    .btn-light { background: #e2e8f0; color: var(--text); }
-    .btn-outline { background: transparent; border: 1px solid #fff; color: #fff; }
-
-    .btn-active-role {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .camera-box {
-      border: 1px dashed #94a3b8;
+    .brand-logo {
+      width: 38px;
+      height: 38px;
       border-radius: 12px;
-      padding: 12px;
-      background: #f8fafc;
-      text-align: center;
+      background: linear-gradient(135deg, var(--fb), var(--primary), var(--wa));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
     }
 
-    video, canvas, img.preview-img {
+    .search-box {
+      flex: 1;
+      max-width: 440px;
+      position: relative;
+    }
+
+    .search-box input {
       width: 100%;
-      max-height: 270px;
-      object-fit: cover;
-      border-radius: 10px;
-      background: #0f172a;
-      margin-bottom: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
     }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      position: relative;
+      transition: 0.18s;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-3);
+    }
+
+    .counter-pill {
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: 0.78rem;
       font-weight: 700;
     }
 
-    .badge-ok { background: #dcfce7; color: var(--ok); }
-    .badge-warn { background: #fef3c7; color: var(--warn); }
-    .badge-err { background: #fee2e2; color: var(--err); }
-
-    .surprise-banner {
-      border: 2px solid var(--accent);
-      background: #fffbeb;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    table {
+    /* التخطيط الرئيسي */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      max-width: 1380px;
       width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
+      margin: 0 auto;
     }
 
-    th, td {
-      border: 1px solid var(--border);
-      padding: 9px;
+    .sidebar {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       text-align: right;
-      font-size: 0.86rem;
-      vertical-align: middle;
+      transition: 0.18s;
     }
 
-    th {
-      background: #f1f5f9;
-      color: var(--primary);
+    .nav-item:hover {
+      background: var(--surface-2);
+      color: var(--text);
     }
 
-    .thumb {
-      width: 76px;
-      height: 54px;
-      object-fit: cover;
-      border-radius: 6px;
+    .nav-item.active {
+      background: rgba(99, 102, 241, 0.16);
+      color: var(--text);
+      border-right: 3px solid var(--primary);
+    }
+
+    .platform-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .tag-fb { background: rgba(59, 130, 246, 0.16); color: var(--fb); }
+    .tag-wa { background: rgba(34, 197, 94, 0.16); color: var(--wa); }
+    .tag-tg { background: rgba(56, 189, 248, 0.16); color: var(--tg); }
+
+    .main-content {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* القصص (Stories) */
+    .stories-strip {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .story-card {
+      min-width: 126px;
+      height: 175px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, var(--surface-2), var(--surface-3));
+      border: 2px solid var(--primary);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .story-card.add-story {
+      border-style: dashed;
+      border-color: var(--muted);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .story-card img.bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.35;
+    }
+
+    .story-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* النماذج والأزرار */
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .btn {
+      padding: 9px 15px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn.secondary:hover { background: var(--surface-3); }
+    .btn.danger { background: var(--danger); }
+    .btn.success { background: var(--wa); color: #052e16; }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .post-media {
+      margin-top: 12px;
+      border-radius: 12px;
+      max-height: 360px;
+      width: 100%;
+      object-fit: cover;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
+    }
+
+    .post-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* تبويب المحادثات */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+      min-height: 540px;
+    }
+
+    .chat-item {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chat-item:hover, .chat-item.active {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .messages-box {
+      height: 360px;
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .bubble {
+      max-width: 75%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .bubble.me {
+      align-self: flex-start;
+      background: rgba(99, 102, 241, 0.22);
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .bubble img {
+      max-width: 220px;
+      border-radius: 10px;
+      margin-top: 6px;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    /* استطلاعات الرأي */
+    .poll-option {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* النوافذ المنبثقة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 85vh;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
     }
 
     .toast {
       position: fixed;
       bottom: 20px;
       left: 20px;
-      background: var(--primary);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-      z-index: 999;
-      font-size: 0.9rem;
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--primary);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 150;
+      display: none;
+      box-shadow: var(--shadow);
     }
 
-    .hidden { display: none; }
+    .toast.show { display: block; }
 
-    @media print {
-      header, .no-print { display: none !important; }
-      body { background: #fff; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-item { width: auto; white-space: nowrap; gap: 8px; }
+      .chat-layout { grid-template-columns: 1fr; }
+      .search-box { display: none; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>نظام متابعة موظفي النادي والزي الرسمي</h1>
-      <p>حضور بالصورة أمام الملعب • تتبع GPS • توثيق الخطوات • تصوير مفاجئ للزي الرسمي</p>
+  <!-- شاشة قفل PIN -->
+  <div id="lockScreen" class="modal-backdrop">
+    <div class="modal" style="max-width: 360px; text-align: center;">
+      <h3 style="margin-bottom: 8px;">🔒 قفل التطبيق</h3>
+      <p class="muted" style="margin-bottom: 14px;">أدخل رمز المرور (PIN) لفتح حسابك</p>
+      <input id="unlockPinInput" type="password" placeholder="رمز المرور" style="text-align: center; margin-bottom: 12px;" />
+      <button class="btn" style="width: 100%;" onclick="unlockApp()">فتح التطبيق</button>
     </div>
-    <div class="role-switch no-print">
-      <button id="btnRoleEmployee" class="btn-outline btn-active-role" onclick="setRoleView('employee')">واجهة الموظف</button>
-      <button id="btnRoleAdmin" class="btn-outline" onclick="setRoleView('admin')">لوحة المشرف</button>
+  </div>
+
+  <!-- الشريط العلوي -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NX</div>
+      <span>Nexus Social Pro</span>
+    </div>
+
+    <div class="search-box">
+      <input id="globalSearch" type="text" placeholder="ابحث في المنشورات، المحادثات، والقنوات..." oninput="renderCurrentTab()" />
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" onclick="toggleSound()" id="soundBtn" title="الصوت">🔊 صوت</button>
+      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="المظهر">☀️ نهاري</button>
+      <button class="icon-btn" onclick="openLockModal()" title="قفل PIN">🔒 قفل</button>
+      <button class="icon-btn" onclick="switchTab('notifications')">
+        🔔 إشعارات
+        <span id="notifBadge" class="counter-pill">0</span>
+      </button>
     </div>
   </header>
 
-  <div class="container">
-    <!-- ==================== واجهة الموظف ==================== -->
-    <section id="employeeView">
-      <div id="employeeAuthPanel" class="card" style="max-width:520px;margin:28px auto;">
-        <h2>دخول الموظف</h2>
-        <p style="color:var(--muted);margin-bottom:14px;">اكتب الرقم القومي المسجل عند المشرف. أول مرة هتعمل كلمة مرور خاصة بيك.</p>
-        <div class="form-group"><label for="loginNationalId">الرقم القومي</label><input id="loginNationalId" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="اكتب الرقم القومي المكوّن من 14 رقمًا"></div>
-        <div id="passwordSetupFields" class="hidden">
-          <div class="form-group"><label for="newEmployeePassword">إنشاء كلمة المرور</label><input id="newEmployeePassword" type="password" autocomplete="new-password" placeholder="أنشئ كلمة مرور (8 أحرف على الأقل)"></div>
-          <div class="form-group"><label for="confirmEmployeePassword">تأكيد كلمة المرور</label><input id="confirmEmployeePassword" type="password" autocomplete="new-password" placeholder="اكتب كلمة المرور مرة أخرى"></div>
-        </div>
-        <div id="passwordLoginField" class="form-group hidden"><label for="employeePassword">كلمة المرور</label><input id="employeePassword" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور"></div>
-        <button id="employeeAuthButton" class="btn-primary" style="width:100%;" onclick="handleEmployeeAuth()">متابعة</button>
-        <p id="employeeAuthMessage" role="alert" style="margin-top:10px;color:var(--err);"></p>
-      </div>
-      <div id="employeeWorkspace" class="hidden">
+  <div class="layout">
+    <!-- القائمة الجانبية -->
+    <aside class="sidebar">
+      <button class="nav-item active" data-tab="feed" onclick="switchTab('feed')">
+        <span>📰 الرئيسية</span>
+        <span class="platform-tag tag-fb">فيسبوك</span>
+      </button>
+      <button class="nav-item" data-tab="chats" onclick="switchTab('chats')">
+        <span>💬 المحادثات</span>
+        <span class="platform-tag tag-wa">واتساب</span>
+      </button>
+      <button class="nav-item" data-tab="channels" onclick="switchTab('channels')">
+        <span>📢 القنوات</span>
+        <span class="platform-tag tag-tg">تليجرام</span>
+      </button>
+      <button class="nav-item" data-tab="saved" onclick="switchTab('saved')">
+        <span>🔖 المحفوظات</span>
+        <span id="savedCount" class="muted">0</span>
+      </button>
+      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+        <span>👤 حسابي</span>
+      </button>
+    </aside>
 
-      <div id="surpriseBox" class="surprise-banner hidden">
-        <strong>تنبيه تصوير مفاجئ للزي الرسمي!</strong>
-        <p id="surpriseText" style="font-size:0.9rem; margin:4px 0 8px;"></p>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <span class="badge badge-warn">الوقت المتبقي: <span id="surpriseTimer">60</span> ثانية</span>
-          <button class="btn-accent" onclick="focusSurpriseCapture()">التقاط صورة الزي الآن</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>بيانات الموظف وموقع GPS الحالي</h2>
-        <div class="grid-2">
-          <div class="form-group">
-            <label>اختر الموظف</label>
-            <select id="empSelect" onchange="onEmployeeChange()"></select>
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content">
+      <!-- 1. الرئيسية -->
+      <section id="tab-feed" class="tab-panel">
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="row" style="margin-bottom: 10px;">
+            <strong>القصص (Stories)</strong>
+            <span class="muted">اضغط على قصة لعرضها والرد عليها</span>
           </div>
-          <div class="form-group">
-            <label>الخطوة / المهمة الحالية</label>
-            <input type="text" id="stepNoteInput" placeholder="مثال: تجهيز الملعب الرئيسي، مراجعة غرف الملابس..." />
-          </div>
+          <div id="storiesStrip" class="stories-strip"></div>
         </div>
 
-        <div class="grid-4" style="margin-top:8px;">
-          <div class="stat">
-            <small>إحداثيات GPS</small>
-            <strong id="gpsCoordsText">جاري التحديد...</strong>
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="row" style="margin-bottom: 10px;">
+            <strong id="composerHeading">إنشاء منشور جديد</strong>
+            <select id="postMood" style="width: auto;">
+              <option value="متحمس 🚀">متحمس 🚀</option>
+              <option value="سعيد 😊">سعيد 😊</option>
+              <option value="في جلسة عمل 💻">في جلسة عمل 💻</option>
+              <option value="يشارك فكرة 💡">يشارك فكرة 💡</option>
+            </select>
           </div>
-          <div class="stat">
-            <small>المسافة عن الملعب</small>
-            <strong id="gpsDistanceText">-</strong>
-          </div>
-          <div class="stat">
-            <small>حالة النطاق</small>
-            <strong id="gpsZoneText">-</strong>
-          </div>
-          <div class="stat">
-            <small>خرائط جوجل</small>
-            <a id="gpsMapLink" href="#" target="_blank" style="font-size:0.9rem; color:var(--primary-2); font-weight:700;">فتح الموقع</a>
-          </div>
-        </div>
-
-        <div class="no-print" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-primary" onclick="refreshGPS(true)">تحديث موقع GPS</button>
-          <button class="btn-light" onclick="simulateNearPitchGPS()">محاكاة موقع داخل الملعب</button>
-          <button class="btn-light" onclick="simulateFarGPS()">محاكاة موقع خارج النطاق</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>التقاط الصورة (حضور أمام الملعب / خطوة / زي رسمي)</h2>
-        <div class="grid-2">
-          <div class="camera-box">
-            <video id="videoStream" autoplay playsinline class="hidden"></video>
-            <canvas id="captureCanvas" class="hidden"></canvas>
-            <img id="capturedPreview" class="preview-img" alt="معاينة الصورة الملتقطة" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='320'><rect width='100%25' height='100%25' fill='%230f3d5e'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='22' font-family='Tahoma'>بانتظار التقاط صورة مع ختم GPS والوقت</text></svg>" />
-            <div class="no-print" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-              <button class="btn-primary" onclick="startCamera()">تشغيل الكاميرا</button>
-              <button class="btn-ok" onclick="captureLivePhoto()">التقاط صورة حية</button>
-              <button class="btn-accent" onclick="captureSimulatedPhoto()">التقاط محاكي فوري</button>
+          <textarea id="postText" placeholder="بماذا تفكر اليوم؟"></textarea>
+          <div class="row" style="margin-top: 10px;">
+            <label class="btn secondary" style="cursor: pointer;">
+              🖼️ صورة من الجهاز
+              <input id="postImageInput" type="file" accept="image/*" hidden onchange="handlePostImage(event)" />
+            </label>
+            <span id="postImageName" class="muted"></span>
+            <div style="display: flex; gap: 8px;">
+              <button id="cancelEditPostBtn" class="btn secondary hidden" onclick="cancelEditPost()">إلغاء التعديل</button>
+              <button id="publishPostBtn" class="btn" onclick="publishPost()">نشر الآن</button>
             </div>
           </div>
-
-          <div>
-            <div class="form-group">
-              <label>نوع التسجيل</label>
-              <select id="recordTypeSelect">
-                <option value="حضور أمام الملعب">حضور أمام الملعب</option>
-                <option value="توثيق خطوة ميدانية">توثيق خطوة ميدانية</option>
-                <option value="تصوير مفاجئ للزي الرسمي">تصوير مفاجئ للزي الرسمي</option>
-                <option value="انصراف من الملعب">انصراف من الملعب</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>تأكيد حالة الزي الرسمي</label>
-              <select id="uniformSelfCheck">
-                <option value="زي النادي الرسمي كامل والبطاقة ظاهرة">زي النادي الرسمي كامل والبطاقة ظاهرة</option>
-                <option value="زي رسمي بدون شارة أو بطاقة">زي رسمي بدون شارة أو بطاقة</option>
-                <option value="ملاحظة على الزي / الحذاء">ملاحظة على الزي / الحذاء</option>
-              </select>
-            </div>
-            <button class="btn-ok" style="width:100%; padding:11px;" onclick="submitEmployeeLog()">اعتماد وإرسال السجل</button>
-          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>سجل تحركات وحضور الموظف المختار</h2>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>الصورة</th>
-                <th>النوع</th>
-                <th>الخطوة / الملاحظة</th>
-                <th>الوقت والفرق الزمني</th>
-                <th>الموقع والمسافة</th>
-                <th>حالة الزي وتقييم المشرف</th>
-              </tr>
-            </thead>
-            <tbody id="empLogsBody"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-    </section>
+        <div id="postsFeed" style="display: flex; flex-direction: column; gap: 16px;"></div>
+      </section>
 
-    <!-- ==================== لوحة المشرف ==================== -->
-    <section id="adminView" class="hidden">
-      <div id="adminAuthPanel" class="card" style="max-width:520px;margin:28px auto;">
-        <h2>دخول المشرف</h2>
-        <p style="color:var(--muted);margin-bottom:14px;">سجّل الدخول بحساب المشرف المعتمد.</p>
-        <div class="form-group"><label for="adminEmail">البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" value="fibrahem865@gmail.com"></div>
-        <div class="form-group"><label for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور المشرف"></div>
-        <button class="btn-primary" style="width:100%;" onclick="adminLogin()">تسجيل دخول المشرف</button>
-        <p id="adminAuthMessage" role="alert" style="margin-top:10px;color:var(--err);"></p>
-      </div>
-      <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button id="adminLogoutButton" class="btn-err hidden" onclick="adminLogout()">تسجيل خروج المشرف</button></div>
-      <div id="adminDashboardContent" class="hidden">
-      <div class="card" id="employeeGpsCard">
-        <h2>مواقع الموظفين على الخريطة</h2>
-        <p style="color:var(--muted);margin-bottom:12px">اختر اسم الموظف لعرض آخر موقع GPS مسجل له من سجلات الحضور والمتابعة.</p>
-        <div class="grid-2">
-          <div>
-            <div id="gpsEmployeeList" style="display:grid;gap:8px"></div>
-            <div id="gpsEmployeeInfo" class="stat" style="margin-top:12px">اختر موظفًا لعرض بيانات موقعه.</div>
+      <!-- 2. المحادثات -->
+      <section id="tab-chats" class="tab-panel hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom: 14px;">
+            <h2>المحادثات الفورية</h2>
+            <button class="btn" onclick="createNewChat()">+ محادثة جديدة</button>
           </div>
-          <div>
-            <div id="staffGpsMap" style="height:340px;border-radius:12px;border:1px solid var(--border);background:#e2e8f0;overflow:hidden"></div>
-            <p style="font-size:.78rem;color:var(--muted);margin-top:8px">الموقع المعروض هو آخر موقع محفوظ مع سجل الموظف، وليس تتبعًا مباشرًا أثناء إغلاق التطبيق.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card no-print">
-        <h2>إطلاق تصوير مفاجئ للزي الرسمي وإعدادات الملعب</h2>
-        <div class="grid-2">
-          <div>
-            <div class="form-group">
-              <label>إطلاق تنبيه تصوير مفاجئ على الزي الرسمي</label>
-              <select id="surpriseTargetSelect">
-                <option value="ALL">جميع موظفي النادي</option>
-              </select>
-            </div>
-            <button class="btn-accent" onclick="triggerSurpriseUniformCheck()">إرسال تنبيه تصوير مفاجئ الآن</button>
-          </div>
-
-          <div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>خط العرض للملعب (Lat)</label>
-                <input type="number" step="any" id="pitchLatInput" />
+          <div class="chat-layout">
+            <div id="chatContacts" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            <div style="display: flex; flex-direction: column;">
+              <div class="row" style="padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                <div>
+                  <strong id="activeChatName">اختر محادثة</strong>
+                  <div id="activeChatStatus" class="muted">متصل الآن</div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn secondary" onclick="startCall('صوتية')">📞 صوت</button>
+                  <button class="btn secondary" onclick="startCall('فيديو')">📹 فيديو</button>
+                </div>
               </div>
-              <div class="form-group">
-                <label>خط الطول للملعب (Lng)</label>
-                <input type="number" step="any" id="pitchLngInput" />
-              </div>
+
+              <div id="messagesBox" class="messages-box"></div>
+
+              <form class="row" onsubmit="sendChatMessage(event)">
+                <label class="btn secondary" style="cursor: pointer;">
+                  📎
+                  <input id="chatImageInput" type="file" accept="image/*" hidden onchange="sendChatImage(event)" />
+                </label>
+                <input id="chatInput" type="text" placeholder="اكتب رسالتك..." style="flex: 1;" required />
+                <button class="btn" type="submit">إرسال</button>
+              </form>
             </div>
-            <div class="form-group">
-              <label>نصف القطر المسموح (بالمتر)</label>
-              <input type="number" id="pitchRadiusInput" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. القنوات -->
+      <section id="tab-channels" class="tab-panel hidden">
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="row" style="margin-bottom: 12px;">
+            <h2>القنوات واستطلاعات الرأي</h2>
+            <button class="btn" onclick="createChannel()">+ قناة جديدة</button>
+          </div>
+          <div class="row">
+            <select id="channelFolderFilter" style="max-width: 220px;" onchange="renderChannels()">
+              <option value="all">كل المجلدات</option>
+              <option value="تقنية">تقنية</option>
+              <option value="مجتمع">مجتمع</option>
+              <option value="أخبار">أخبار</option>
+            </select>
+            <button class="btn secondary" onclick="openPollModal()">📊 إنشاء استطلاع رأي</button>
+          </div>
+        </div>
+        <div id="channelsList" style="display: flex; flex-direction: column; gap: 16px;"></div>
+      </section>
+
+      <!-- 4. المحفوظات -->
+      <section id="tab-saved" class="tab-panel hidden">
+        <div class="card" style="margin-bottom: 16px;">
+          <h2 style="margin-bottom: 10px;">الرسائل والمنشورات المحفوظة</h2>
+          <div class="row">
+            <input id="quickNoteInput" type="text" placeholder="أضف ملاحظة سريعة إلى المحفوظات..." style="flex: 1;" />
+            <button class="btn" onclick="addQuickSaved()">حفظ</button>
+          </div>
+        </div>
+        <div id="savedList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+      </section>
+
+      <!-- 5. الإشعارات -->
+      <section id="tab-notifications" class="tab-panel hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom: 14px;">
+            <h2>مركز الإشعارات</h2>
+            <button class="btn secondary" onclick="clearNotifications()">مسح الكل</button>
+          </div>
+          <div id="notificationsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+      </section>
+
+      <!-- 6. حسابي -->
+      <section id="tab-profile" class="tab-panel hidden">
+        <div class="card">
+          <h2 style="margin-bottom: 14px;">الملف الشخصي والنسخ الاحتياطي</h2>
+          <div style="display: grid; gap: 12px; max-width: 520px;">
+            <div>
+              <label class="muted">الاسم الظاهر</label>
+              <input id="profileNameInput" type="text" />
             </div>
-            <button class="btn-primary" onclick="savePitchSettings()">حفظ إعدادات الملعب</button>
+            <div>
+              <label class="muted">النبذة التعريفية</label>
+              <textarea id="profileBioInput"></textarea>
+            </div>
+            <div class="row" style="justify-content: flex-start;">
+              <button class="btn" onclick="saveProfile()">حفظ التعديلات</button>
+              <button class="btn secondary" onclick="exportBackup()">⬇️ تصدير نسخة JSON</button>
+              <label class="btn secondary" style="cursor: pointer;">
+                ⬆️ استيراد نسخة
+                <input type="file" accept=".json" hidden onchange="importBackup(event)" />
+              </label>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div class="card no-print">
-        <h2>إضافة موظف جديد</h2>
-        <div class="grid-2">
-          <div class="form-group">
-            <label>اسم الموظف</label>
-            <input type="text" id="newEmpName" placeholder="مثال: كريم محمود" />
-          </div>
-          <div class="form-group">
-            <label>القسم / الدور في النادي</label>
-            <input type="text" id="newEmpRole" placeholder="مثال: مشرف ملعب / صيانة / أمن" />
-          </div>
-          <div class="form-group">
-            <label>الرقم القومي للموظف</label>
-            <input type="text" id="newEmpNationalId" inputmode="numeric" maxlength="14" placeholder="14 رقمًا — مطلوب لتفعيل دخول الموظف" />
-          </div>
-        </div>
-        <button class="btn-ok" onclick="addEmployee()">إضافة الموظف</button>
-      </div>
-
-      <div class="card" id="employeeRegistryCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <div>
-            <h2>العمال المسجلون بالرقم القومي</h2>
-            <p style="color:var(--muted);font-size:.88rem">قائمة العمال الذين أضافهم المشرف، مع حالة تفعيل حساب كل عامل.</p>
-          </div>
-          <span class="badge badge-ok" id="registeredEmployeesCount">0 عامل</span>
-        </div>
-        <div class="form-group" style="max-width:420px;margin-top:12px">
-          <label for="employeeRegistrySearch">بحث بالاسم أو الرقم القومي</label>
-          <input id="employeeRegistrySearch" type="search" placeholder="اكتب الاسم أو الرقم القومي..." oninput="renderEmployeeRegistry()" />
-        </div>
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>اسم العامل</th><th>الرقم القومي</th><th>القسم / الوظيفة</th><th>حالة الحساب</th></tr></thead>
-            <tbody id="employeeRegistryBody"><tr><td colspan="4" style="text-align:center;color:var(--muted)">لا يوجد عمال مسجلون بالرقم القومي حتى الآن.</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h2>سجل المتابعة الشامل وتقييم الزي الرسمي</h2>
-          <div class="no-print" style="display:flex; gap:8px;">
-            <button class="btn-primary" onclick="exportCSV()">تصدير CSV</button>
-            <button class="btn-light" onclick="window.print()">طباعة التقرير</button>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>الصورة</th>
-                <th>الموظف</th>
-                <th>النوع والخطوة</th>
-                <th>الوقت</th>
-                <th>الموقع والمسافة</th>
-                <th>الزي الرسمي</th>
-                <th class="no-print">تقييم المشرف</th>
-              </tr>
-            </thead>
-            <tbody id="adminLogsBody"></tbody>
-          </table>
-        </div>
-      </div>
-      </div>
-    </section>
+      </section>
+    </main>
   </div>
 
-  <div id="toastBox" class="toast hidden"></div>
+  <!-- نافذة استطلاع الرأي -->
+  <div id="pollModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-bottom: 12px;">إنشاء استطلاع رأي جديد</h3>
+      <input id="pollQuestion" type="text" placeholder="سؤال الاستطلاع..." style="margin-bottom: 10px;" />
+      <input id="pollOpt1" type="text" placeholder="الخيار الأول" style="margin-bottom: 8px;" />
+      <input id="pollOpt2" type="text" placeholder="الخيار الثاني" style="margin-bottom: 8px;" />
+      <input id="pollOpt3" type="text" placeholder="الخيار الثالث (اختياري)" style="margin-bottom: 14px;" />
+      <div class="row" style="justify-content: flex-end;">
+        <button class="btn secondary" onclick="closeModal('pollModal')">إلغاء</button>
+        <button class="btn" onclick="submitPoll()">نشر الاستطلاع</button>
+      </div>
+    </div>
+  </div>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <!-- نافذة المكالمة -->
+  <div id="callModal" class="modal-backdrop">
+    <div class="modal" style="text-align: center;">
+      <h3 id="callTitle">مكالمة</h3>
+      <p id="callTimer" class="muted" style="margin: 10px 0 18px; font-size: 16px;">00:00</p>
+      <div class="row" style="justify-content: center;">
+        <button id="muteBtn" class="btn secondary" onclick="toggleMute()">🎤 كتم الميكروفون</button>
+        <button class="btn danger" onclick="endCall()">إنهاء المكالمة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة عرض الصور -->
+  <div id="lightboxModal" class="modal-backdrop" onclick="closeModal('lightboxModal')">
+    <img id="lightboxImg" class="lightbox-img" onclick="event.stopPropagation()" alt="معاينة الصورة" />
+  </div>
+
+  <div id="toast" class="toast"></div>
+
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyBcAKNEFLwqfnqJt18RsjBjvKIL--e4Tc0",
-      authDomain: "field-guard-4cbb8.firebaseapp.com",
-      projectId: "field-guard-4cbb8",
-      storageBucket: "field-guard-4cbb8.firebasestorage.app",
-      messagingSenderId: "410116232722",
-      appId: "1:410116232722:web:4da348b3f3f691107a6acb",
-      measurementId: "G-GCQD2XDBHF"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const adminAuth = firebase.auth();
-    const ADMIN_EMAIL = "fibrahem865@gmail.com";
-
-    const STORAGE_KEY = "club_staff_tracker_v1";
+    const STORAGE_KEY = "nexus_social_pro_v1";
 
     const defaultState = {
-      pitch: { lat: 30.0131, lng: 31.2089, radiusMeters: 120 },
-      surprise: null,
-      employees: [
-        { id: "emp_1", name: "إبراهيم فتحي", role: "مشرف أرضية الملعب" },
-        { id: "emp_2", name: "محمود عادل", role: "فني تجهيز ومعدات" },
-        { id: "emp_3", name: "سامي حسن", role: "أمن وسلامة البوابات" }
+      theme: "dark",
+      soundEnabled: true,
+      pinCode: "",
+      profile: {
+        name: "إبراهيم",
+        bio: "مطور وصانع تجارب رقمية — منصة Nexus Social Pro"
+      },
+      stories: [
+        { id: 1, author: "سارة", text: "بداية أسبوع مليء بالإنجاز 🌟", img: "" },
+        { id: 2, author: "كريم", text: "تجربة واجهة موحدة سريعة جداً", img: "" }
       ],
-      logs: []
+      posts: [
+        {
+          id: 1,
+          author: "إبراهيم",
+          mood: "متحمس 🚀",
+          text: "أهلاً بكم في النسخة الكاملة من Nexus Social Pro؛ منشورات، محادثات فورية، قنوات، واستطلاعات رأي في مكان واحد.",
+          img: "",
+          likes: 12,
+          liked: false,
+          comments: ["تجربة ممتازة وتنظيم واضح جداً!"],
+          time: "الآن"
+        }
+      ],
+      chats: [
+        {
+          id: 1,
+          name: "فريق التطوير",
+          status: "3 متصلون الآن",
+          messages: [
+            { from: "them", text: "تم اعتماد التصميم الجديد للمنصة.", img: "", time: "10:15 ص" },
+            { from: "me", text: "رائع، سنكمل باقي الاختبارات اليوم.", img: "", time: "10:16 ص" }
+          ]
+        },
+        {
+          id: 2,
+          name: "ياسين",
+          status: "آخر ظهور منذ قليل",
+          messages: [
+            { from: "them", text: "هل جربت قسم القنوات والاستطلاعات؟", img: "", time: "09:40 ص" }
+          ]
+        }
+      ],
+      channels: [
+        {
+          id: 1,
+          name: "تحديثات التقنية والبرمجة",
+          folder: "تقنية",
+          text: "نصيحة اليوم: اجعل واجهة المستخدم بسيطة وسريعة الاستجابة مع حفظ واضح لحالة التطبيق.",
+          views: 245,
+          poll: {
+            question: "أي قسم تستخدمه أكثر في التطبيق؟",
+            options: [
+              { label: "الرئيسية والمنشورات", votes: 14 },
+              { label: "المحادثات الفورية", votes: 22 },
+              { label: "القنوات والاستطلاعات", votes: 9 }
+            ],
+            votedIndex: null
+          }
+        },
+        {
+          id: 2,
+          name: "مجتمع المبدعين",
+          folder: "مجتمع",
+          text: "شاركنا أكثر مشروع أو فكرة تعمل عليها حالياً.",
+          views: 118,
+          poll: null
+        }
+      ],
+      saved: [
+        { id: 1, text: "مراجعة خطة إطلاق النسخة القادمة من المشروع.", source: "ملاحظة سريعة" }
+      ],
+      notifications: [
+        { id: 1, text: "مرحباً بك في Nexus Social Pro — تم تفعيل الحفظ التلقائي.", read: false }
+      ]
     };
 
     let state = loadState();
-    let currentGPS = { lat: state.pitch.lat, lng: state.pitch.lng, accuracy: 12 };
-    let lastPhotoDataUrl = document.getElementById("capturedPreview").src;
-    let cameraStream = null;
-    let timerInterval = null;
-    let authenticatedEmployeeId = sessionStorage.getItem("club_staff_employee_session") || "";
+    let currentTab = "feed";
+    let activeChatId = state.chats[0]?.id || null;
+    let pendingPostImg = "";
+    let editingPostId = null;
+    let callInterval = null;
+    let callSeconds = 0;
+    let isMuted = false;
 
     function loadState() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return structuredClone(defaultState);
       try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
         return { ...structuredClone(defaultState), ...JSON.parse(raw) };
       } catch {
         return structuredClone(defaultState);
@@ -557,653 +824,629 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateBadges();
+    }
+
+    function playBeep() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch {}
     }
 
     function showToast(msg) {
-      const el = document.getElementById("toastBox");
+      const el = document.getElementById("toast");
       el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+      el.classList.add("show");
+      playBeep();
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
-    function setRoleView(role) {
-      document.getElementById("employeeView").classList.toggle("hidden", role !== "employee");
-      document.getElementById("adminView").classList.toggle("hidden", role !== "admin");
-      document.getElementById("adminAuthPanel").classList.toggle("hidden", role !== "admin" || !!adminAuth.currentUser);
-      document.getElementById("btnRoleEmployee").classList.toggle("btn-active-role", role === "employee");
-      document.getElementById("btnRoleAdmin").classList.toggle("btn-active-role", role === "admin");
-      if (role === "admin" && adminAuth.currentUser && adminAuth.currentUser.email === ADMIN_EMAIL) renderAdmin();
-      else if (role === "employee") renderEmployeeView();
-    }
-
-    async function adminLogin() {
-      const email = document.getElementById("adminEmail").value.trim().toLowerCase();
-      const password = document.getElementById("adminPassword").value;
-      const msg = document.getElementById("adminAuthMessage");
-      msg.textContent = "";
-      if (email !== ADMIN_EMAIL) { msg.textContent = "هذا الحساب غير مصرح له بدخول لوحة المشرف."; return; }
-      try {
-        await adminAuth.signInWithEmailAndPassword(email, password);
-      } catch (error) {
-        msg.textContent = error.code === "auth/user-not-found" ? "حساب المشرف غير مُنشأ في Firebase بعد." : "تعذر تسجيل الدخول. راجع البريد وكلمة المرور وإعدادات Firebase.";
-      }
-    }
-
-    async function adminLogout() {
-      await adminAuth.signOut();
-      document.getElementById("adminPassword").value = "";
-      setRoleView("employee");
-      showToast("تم تسجيل خروج المشرف");
-    }
-
-    adminAuth.onAuthStateChanged(user => {
-      const allowed = !!user && user.email === ADMIN_EMAIL;
-      document.getElementById("adminAuthPanel").classList.toggle("hidden", allowed || document.getElementById("adminView").classList.contains("hidden"));
-      document.getElementById("adminLogoutButton").classList.toggle("hidden", !allowed);
-      document.getElementById("adminDashboardContent").classList.toggle("hidden", !allowed);
-      if (user && !allowed) adminAuth.signOut();
-      if (allowed && !document.getElementById("adminView").classList.contains("hidden")) renderAdmin();
-    });
-
-
-    function setEmployeeAuthMessage(message) {
-      document.getElementById("employeeAuthMessage").textContent = message || "";
-    }
-
-    function normalizeNationalId(value) {
-      return String(value || "")
-        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-        .replace(/\\s+/g, "");
-    }
-
-    function findEmployeeForAuth() {
-      const nationalId = normalizeNationalId(document.getElementById("loginNationalId").value);
-      if (!/^\d{14}$/.test(nationalId)) {
-        setEmployeeAuthMessage("اكتب الرقم القومي كاملًا (14 رقمًا).");
-        return null;
-      }
-      const employee = state.employees.find(e => e.nationalId === nationalId);
-      if (!employee) {
-        setEmployeeAuthMessage("الرقم القومي غير مسجل. راجع المشرف لإضافتك أولًا.");
-        return null;
-      }
-      return employee;
-    }
-
-    document.getElementById("loginNationalId").addEventListener("input", () => {
-      const employee = findEmployeeForAuth();
-      const hasPassword = !!employee?.passwordHash;
-      document.getElementById("passwordSetupFields").classList.toggle("hidden", !employee || hasPassword);
-      document.getElementById("passwordLoginField").classList.toggle("hidden", !employee || !hasPassword);
-      document.getElementById("employeeAuthButton").textContent = hasPassword ? "تسجيل الدخول" : "إنشاء كلمة المرور";
-      if (!employee) {
-        document.getElementById("passwordSetupFields").classList.add("hidden");
-        document.getElementById("passwordLoginField").classList.add("hidden");
-        document.getElementById("employeeAuthButton").textContent = "متابعة";
-      }
-      setEmployeeAuthMessage("");
-    });
-
-    async function hashEmployeePassword(password) {
-      const bytes = new TextEncoder().encode(password + "|club-staff-local-v1");
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    async function handleEmployeeAuth() {
-      const employee = findEmployeeForAuth();
-      if (!employee) return;
-      const button = document.getElementById("employeeAuthButton");
-      button.disabled = true;
-      try {
-        if (!employee.passwordHash) {
-          const password = document.getElementById("newEmployeePassword").value;
-          const confirm = document.getElementById("confirmEmployeePassword").value;
-          if (password.length < 8) return setEmployeeAuthMessage("كلمة المرور لازم تكون 8 أحرف على الأقل.");
-          if (password !== confirm) return setEmployeeAuthMessage("كلمتا المرور غير متطابقتين.");
-          employee.passwordHash = await hashEmployeePassword(password);
-          saveState();
-        } else {
-          const password = document.getElementById("employeePassword").value;
-          if (!password || await hashEmployeePassword(password) !== employee.passwordHash) {
-            return setEmployeeAuthMessage("كلمة المرور غير صحيحة.");
-          }
-        }
-        authenticatedEmployeeId = employee.id;
-        sessionStorage.setItem("club_staff_employee_session", employee.id);
-        document.getElementById("employeeAuthPanel").classList.add("hidden");
-        document.getElementById("employeeWorkspace").classList.remove("hidden");
-        populateEmployeeSelects();
-        document.getElementById("empSelect").value = employee.id;
-        renderEmployeeView();
-        setEmployeeAuthMessage("");
-        showToast("أهلًا " + employee.name + "، تم تسجيل الدخول");
-      } catch (error) {
-        setEmployeeAuthMessage("تعذر إتمام الدخول على هذا المتصفح. تأكد من فتح الموقع عبر HTTPS.");
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    function employeeLogout() {
-      authenticatedEmployeeId = "";
-      sessionStorage.removeItem("club_staff_employee_session");
-      document.getElementById("employeeAuthPanel").classList.remove("hidden");
-      document.getElementById("employeeWorkspace").classList.add("hidden");
-      document.getElementById("loginNationalId").value = "";
-      document.getElementById("employeePassword").value = "";
-      document.getElementById("newEmployeePassword").value = "";
-      document.getElementById("confirmEmployeePassword").value = "";
-      document.getElementById("passwordSetupFields").classList.add("hidden");
-      document.getElementById("passwordLoginField").classList.add("hidden");
-    }
-
-    function haversineMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    }
-
-    function updateGPSDisplay() {
-      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
-      const inside = dist <= Number(state.pitch.radiusMeters || 100);
-
-      document.getElementById("gpsCoordsText").textContent =
-        `${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)} (±${Math.round(currentGPS.accuracy)}m)`;
-      document.getElementById("gpsDistanceText").textContent = `${dist} متر`;
-      document.getElementById("gpsZoneText").innerHTML = inside
-        ? `<span class="badge badge-ok">داخل النطاق</span>`
-        : `<span class="badge badge-err">خارج النطاق</span>`;
-      document.getElementById("gpsMapLink").href =
-        `https://www.google.com/maps?q=${currentGPS.lat},${currentGPS.lng}`;
-    }
-
-    function refreshGPS(notify = false) {
-      if (!navigator.geolocation) {
-        updateGPSDisplay();
-        if (notify) showToast("المتصفح لا يدعم GPS، تم عرض الإحداثيات الحالية");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          currentGPS = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy || 15
-          };
-          updateGPSDisplay();
-          if (notify) showToast("تم تحديث موقع GPS بنجاح");
-        },
-        () => {
-          updateGPSDisplay();
-          if (notify) showToast("تعذر قراءة GPS المباشر؛ يمكنك استخدام المحاكاة");
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    }
-
-    function simulateNearPitchGPS() {
-      currentGPS = {
-        lat: Number(state.pitch.lat) + 0.00025,
-        lng: Number(state.pitch.lng) + 0.00025,
-        accuracy: 8
-      };
-      updateGPSDisplay();
-      showToast("تم ضبط الموقع داخل نطاق الملعب");
-    }
-
-    function simulateFarGPS() {
-      currentGPS = {
-        lat: Number(state.pitch.lat) + 0.005,
-        lng: Number(state.pitch.lng) + 0.005,
-        accuracy: 14
-      };
-      updateGPSDisplay();
-      showToast("تم ضبط الموقع خارج نطاق الملعب");
-    }
-
-    async function startCamera() {
-      try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-        const video = document.getElementById("videoStream");
-        video.srcObject = cameraStream;
-        video.classList.remove("hidden");
-        document.getElementById("capturedPreview").classList.add("hidden");
-        showToast("تم تشغيل الكاميرا");
-      } catch {
-        showToast("تعذر الوصول للكاميرا، استخدم (التقاط محاكي فوري)");
-      }
-    }
-
-    function drawWatermarkedImage(sourceCanvasOrImg, empName, typeLabel, distMeters) {
-      const canvas = document.getElementById("captureCanvas");
-      canvas.width = 640;
-      canvas.height = 380;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(sourceCanvasOrImg, 0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.fillRect(0, canvas.height - 86, canvas.width, 86);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 16px Tahoma";
-      ctx.textAlign = "right";
-      const nowStr = new Date().toLocaleString("ar-EG");
-      ctx.fillText(`${empName} | ${typeLabel} | ${nowStr}`, canvas.width - 14, canvas.height - 54);
-
-      ctx.font = "14px Tahoma";
-      ctx.fillStyle = "#fde68a";
-      ctx.fillText(
-        `GPS: ${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)} • المسافة: ${distMeters}م`,
-        canvas.width - 14,
-        canvas.height - 24
-      );
-
-      const url = canvas.toDataURL("image/jpeg", 0.85);
-      lastPhotoDataUrl = url;
-      const preview = document.getElementById("capturedPreview");
-      preview.src = url;
-      preview.classList.remove("hidden");
-      document.getElementById("videoStream").classList.add("hidden");
-    }
-
-    function captureLivePhoto() {
-      const video = document.getElementById("videoStream");
-      if (video.classList.contains("hidden") || !video.videoWidth) {
-        return captureSimulatedPhoto();
-      }
-      const emp = getSelectedEmployee();
-      const typeLabel = document.getElementById("recordTypeSelect").value;
-      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
-      drawWatermarkedImage(video, emp.name, typeLabel, dist);
-      showToast("تم التقاط الصورة وإضافة الختم المائي");
-    }
-
-    function captureSimulatedPhoto() {
-      const emp = getSelectedEmployee();
-      const typeLabel = document.getElementById("recordTypeSelect").value;
-      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
-
-      const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = 640;
-      tempCanvas.height = 380;
-      const ctx = tempCanvas.getContext("2d");
-      const grad = ctx.createLinearGradient(0, 0, 640, 380);
-      grad.addColorStop(0, "#14532d");
-      grad.addColorStop(1, "#0f3d5e");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 640, 380);
-
-      ctx.strokeStyle = "rgba(255,255,255,0.25)";
-      ctx.strokeRect(24, 24, 592, 240);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 24px Tahoma";
-      ctx.textAlign = "center";
-      ctx.fillText(`توثيق ميداني: ${typeLabel}`, 320, 120);
-      ctx.font = "18px Tahoma";
-      ctx.fillText(`الموظف: ${emp.name} (${emp.role})`, 320, 165);
-
-      drawWatermarkedImage(tempCanvas, emp.name, typeLabel, dist);
-      showToast("تم إنشاء صورة موثقة بختم GPS والوقت");
-    }
-
-    function getSelectedEmployee() {
-      const id = document.getElementById("empSelect").value;
-      return state.employees.find(e => e.id === id) || state.employees[0];
-    }
-
-    function onEmployeeChange() {
-      checkSurpriseBanner();
-      renderEmployeeLogs();
-    }
-
-    function formatGap(prevTs, currTs) {
-      if (!prevTs) return "بداية اليوم";
-      const mins = Math.max(1, Math.round((currTs - prevTs) / 60000));
-      return `بعد ${mins} د من الخطوة السابقة`;
-    }
-
-    function submitEmployeeLog() {
-      const emp = getSelectedEmployee();
-      const type = document.getElementById("recordTypeSelect").value;
-      const stepNote = document.getElementById("stepNoteInput").value.trim() || type;
-      const uniformSelf = document.getElementById("uniformSelfCheck").value;
-      const dist = haversineMeters(currentGPS.lat, currentGPS.lng, state.pitch.lat, state.pitch.lng);
-      const inside = dist <= Number(state.pitch.radiusMeters || 100);
-
-      const empLogs = state.logs.filter(l => l.empId === emp.id);
-      const lastLog = empLogs[0];
-      const nowTs = Date.now();
-
-      const entry = {
-        id: "log_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
-        empId: emp.id,
-        empName: emp.name,
-        empRole: emp.role,
-        type,
-        stepNote,
-        uniformSelf,
-        supervisorReview: "بانتظار مراجعة المشرف",
-        photo: lastPhotoDataUrl,
-        lat: currentGPS.lat,
-        lng: currentGPS.lng,
-        distance: dist,
-        inside,
-        timestamp: nowTs,
-        timeLabel: new Date(nowTs).toLocaleString("ar-EG"),
-        gapLabel: formatGap(lastLog?.timestamp, nowTs)
-      };
-
-      state.logs.unshift(entry);
-      if (state.surprise && (state.surprise.targetId === "ALL" || state.surprise.targetId === emp.id) && type === "تصوير مفاجئ للزي الرسمي") {
-        state.surprise = null;
-        checkSurpriseBanner();
-      }
-
+    function addNotification(text) {
+      state.notifications.unshift({ id: Date.now(), text, read: false });
       saveState();
-      document.getElementById("stepNoteInput").value = "";
-      renderEmployeeLogs();
-      showToast("تم حفظ السجل بنجاح");
     }
 
-    function triggerSurpriseUniformCheck() {
-      const targetId = document.getElementById("surpriseTargetSelect").value;
-      state.surprise = {
-        targetId,
-        expiresAt: Date.now() + 60000,
-        message: "يرجى التقاط صورة فورية للزي الرسمي الآن في موقعك الحالي."
-      };
+    function updateBadges() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      document.getElementById("notifBadge").textContent = unread;
+      document.getElementById("savedCount").textContent = state.saved.length;
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeBtn").textContent = state.theme === "dark" ? "☀️ نهاري" : "🌙 ليلي";
+      document.getElementById("soundBtn").textContent = state.soundEnabled ? "🔊 صوت" : "🔇 صامت";
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
       saveState();
-      checkSurpriseBanner();
-      showToast("تم إطلاق تنبيه التصوير المفاجئ للزي الرسمي");
     }
 
-    function checkSurpriseBanner() {
-      const emp = getSelectedEmployee();
-      const box = document.getElementById("surpriseBox");
-      clearInterval(timerInterval);
-
-      if (!state.surprise || Date.now() > state.surprise.expiresAt) {
-        box.classList.add("hidden");
-        return;
-      }
-
-      const applies = state.surprise.targetId === "ALL" || state.surprise.targetId === emp.id;
-      if (!applies) {
-        box.classList.add("hidden");
-        return;
-      }
-
-      box.classList.remove("hidden");
-      document.getElementById("surpriseText").textContent = state.surprise.message;
-
-      const tick = () => {
-        if (!state.surprise) return box.classList.add("hidden");
-        const rem = Math.max(0, Math.ceil((state.surprise.expiresAt - Date.now()) / 1000));
-        document.getElementById("surpriseTimer").textContent = rem;
-        if (rem <= 0) {
-          state.surprise = null;
-          saveState();
-          box.classList.add("hidden");
-          clearInterval(timerInterval);
-        }
-      };
-      tick();
-      timerInterval = setInterval(tick, 1000);
-    }
-
-    function focusSurpriseCapture() {
-      document.getElementById("recordTypeSelect").value = "تصوير مفاجئ للزي الرسمي";
-      captureSimulatedPhoto();
-    }
-
-    function savePitchSettings() {
-      state.pitch = {
-        lat: Number(document.getElementById("pitchLatInput").value) || state.pitch.lat,
-        lng: Number(document.getElementById("pitchLngInput").value) || state.pitch.lng,
-        radiusMeters: Number(document.getElementById("pitchRadiusInput").value) || 100
-      };
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      applyTheme();
       saveState();
-      updateGPSDisplay();
-      showToast("تم تحديث إحداثيات الملعب ونصف القطر");
+      showToast(state.soundEnabled ? "تم تفعيل الصوت" : "تم كتم الصوت");
     }
 
-    function addEmployee() {
-      const name = document.getElementById("newEmpName").value.trim();
-      const role = document.getElementById("newEmpRole").value.trim() || "موظف نادي";
-      const nationalId = normalizeNationalId(document.getElementById("newEmpNationalId").value);
-      if (!name) return showToast("أدخل اسم الموظف أولاً");
-      if (!/^\d{14}$/.test(nationalId)) return showToast("أدخل رقمًا قوميًّا صحيحًا مكوّنًا من 14 رقمًا");
-      if (state.employees.some(e => e.nationalId === nationalId)) return showToast("الرقم القومي مسجل لموظف آخر");
-
-      state.employees.push({ id: "emp_" + Date.now(), name, role, nationalId, passwordHash: "" });
-      saveState();
-      document.getElementById("newEmpName").value = "";
-      document.getElementById("newEmpRole").value = "";
-      populateEmployeeSelects();
-      showToast("تمت إضافة الموظف بنجاح");
-    }
-
-    function reviewUniform(logId, status) {
-      const item = state.logs.find(l => l.id === logId);
-      if (!item) return;
-      if (status === "مخالفة زي") {
-        const reason = prompt("سبب مخالفة الزي الرسمي (اختياري):", "عدم التزام كامل بالزي أو البطاقة");
-        item.supervisorReview = reason ? `مخالفة زي: ${reason}` : "مخالفة زي";
+    function openLockModal() {
+      const pin = prompt(state.pinCode ? "أدخل رمز PIN الحالي لإلغاء القفل أو اتركه فارغاً لقفل التطبيق الآن:" : "عيّن رمز مرور (PIN) جديد لقفل التطبيق:");
+      if (pin === null) return;
+      if (!state.pinCode) {
+        if (!pin.trim()) return showToast("يرجى إدخال رمز PIN صالح");
+        state.pinCode = pin.trim();
+        saveState();
+        document.getElementById("lockScreen").classList.add("open");
+        showToast("تم تعيين رمز القفل");
+      } else if (pin.trim() === state.pinCode) {
+        state.pinCode = "";
+        saveState();
+        showToast("تم إلغاء رمز القفل");
       } else {
-        item.supervisorReview = "مطابق للزي الرسمي";
+        document.getElementById("lockScreen").classList.add("open");
       }
-      saveState();
-      renderAdmin();
-      renderEmployeeLogs();
-      showToast("تم تسجيل تقييم الزي الرسمي");
     }
 
-    function renderEmployeeLogs() {
-      const emp = getSelectedEmployee();
-      const list = state.logs.filter(l => l.empId === emp.id);
-      const tbody = document.getElementById("empLogsBody");
+    function unlockApp() {
+      const val = document.getElementById("unlockPinInput").value.trim();
+      if (val === state.pinCode) {
+        document.getElementById("unlockPinInput").value = "";
+        document.getElementById("lockScreen").classList.remove("open");
+        showToast("مرحباً بعودتك");
+      } else {
+        showToast("رمز المرور غير صحيح");
+      }
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+
+      if (tab === "notifications") {
+        state.notifications.forEach(n => n.read = true);
+        saveState();
+      }
+      if (tab === "profile") {
+        document.getElementById("profileNameInput").value = state.profile.name;
+        document.getElementById("profileBioInput").value = state.profile.bio;
+      }
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      if (currentTab === "feed") {
+        renderStories();
+        renderPosts();
+      } else if (currentTab === "chats") {
+        renderChats();
+      } else if (currentTab === "channels") {
+        renderChannels();
+      } else if (currentTab === "saved") {
+        renderSaved();
+      } else if (currentTab === "notifications") {
+        renderNotifications();
+      }
+    }
+
+    /* القصص والمنشورات */
+    function renderStories() {
+      const strip = document.getElementById("storiesStrip");
+      strip.innerHTML = `
+        <div class="story-card add-story" onclick="addStory()">
+          <div style="font-size: 24px;">+</div>
+          <div style="font-size: 12px; font-weight: 700;">أضف قصة</div>
+        </div>
+      ` + state.stories.map(s => `
+        <div class="story-card" onclick="viewStory(${s.id})">
+          ${s.img ? `<img class="bg-img" src="${s.img}" alt="قصة" />` : ""}
+          <strong style="font-size: 13px;">${s.author}</strong>
+          <p style="font-size: 12px; line-height: 1.4;">${s.text}</p>
+        </div>
+      `).join("");
+    }
+
+    function addStory() {
+      const text = prompt("اكتب نص القصة:");
+      if (!text || !text.trim()) return;
+      state.stories.unshift({ id: Date.now(), author: state.profile.name, text: text.trim(), img: "" });
+      saveState();
+      renderStories();
+      addNotification(`أضفت قصة جديدة: "${text.trim()}"`);
+      showToast("تم نشر القصة");
+    }
+
+    function viewStory(id) {
+      const story = state.stories.find(s => s.id === id);
+      if (!story) return;
+      const reply = prompt(`قصة ${story.author}: "${story.text}"\n\nاكتب رداً مباشراً (سيُحفظ في المحفوظات):`);
+      if (reply && reply.trim()) {
+        state.saved.unshift({ id: Date.now(), text: `رد على قصة ${story.author}: ${reply.trim()}`, source: "القصص" });
+        saveState();
+        showToast("تم حفظ ردك على القصة");
+      }
+    }
+
+    function handlePostImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingPostImg = reader.result;
+        document.getElementById("postImageName").textContent = file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function publishPost() {
+      const textEl = document.getElementById("postText");
+      const mood = document.getElementById("postMood").value;
+      const text = textEl.value.trim();
+      if (!text && !pendingPostImg) return showToast("اكتب نصاً أو اختر صورة للنشر");
+
+      if (editingPostId !== null) {
+        const post = state.posts.find(p => p.id === editingPostId);
+        if (post) {
+          post.text = text;
+          post.mood = mood;
+          if (pendingPostImg) post.img = pendingPostImg;
+        }
+        cancelEditPost();
+        saveState();
+        renderPosts();
+        showToast("تم تحديث المنشور");
+        return;
+      }
+
+      state.posts.unshift({
+        id: Date.now(),
+        author: state.profile.name,
+        mood,
+        text,
+        img: pendingPostImg,
+        likes: 0,
+        liked: false,
+        comments: [],
+        time: "الآن"
+      });
+      textEl.value = "";
+      pendingPostImg = "";
+      document.getElementById("postImageInput").value = "";
+      document.getElementById("postImageName").textContent = "";
+      saveState();
+      renderPosts();
+      addNotification("تم نشر منشور جديد على صفحتك.");
+      showToast("تم نشر المنشور");
+    }
+
+    function startEditPost(id) {
+      const post = state.posts.find(p => p.id === id);
+      if (!post) return;
+      editingPostId = id;
+      document.getElementById("postText").value = post.text;
+      document.getElementById("postMood").value = post.mood;
+      document.getElementById("composerHeading").textContent = "تعديل المنشور";
+      document.getElementById("publishPostBtn").textContent = "حفظ التعديل";
+      document.getElementById("cancelEditPostBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEditPost() {
+      editingPostId = null;
+      pendingPostImg = "";
+      document.getElementById("postText").value = "";
+      document.getElementById("postImageName").textContent = "";
+      document.getElementById("composerHeading").textContent = "إنشاء منشور جديد";
+      document.getElementById("publishPostBtn").textContent = "نشر الآن";
+      document.getElementById("cancelEditPostBtn").classList.add("hidden");
+    }
+
+    function deletePost(id) {
+      state.posts = state.posts.filter(p => p.id !== id);
+      saveState();
+      renderPosts();
+      showToast("تم حذف المنشور");
+    }
+
+    function toggleLike(id) {
+      const post = state.posts.find(p => p.id === id);
+      if (!post) return;
+      post.liked = !post.liked;
+      post.likes += post.liked ? 1 : -1;
+      saveState();
+      renderPosts();
+    }
+
+    function addComment(id, inputEl) {
+      const val = inputEl.value.trim();
+      if (!val) return;
+      const post = state.posts.find(p => p.id === id);
+      if (!post) return;
+      post.comments.push(val);
+      inputEl.value = "";
+      saveState();
+      renderPosts();
+      showToast("تمت إضافة التعليق");
+    }
+
+    function savePostToBookmarks(id) {
+      const post = state.posts.find(p => p.id === id);
+      if (!post) return;
+      state.saved.unshift({ id: Date.now(), text: post.text || "منشور مصور", source: `منشور ${post.author}` });
+      saveState();
+      showToast("تم حفظ المنشور في المحفوظات");
+    }
+
+    function renderPosts() {
+      const q = document.getElementById("globalSearch").value.trim().toLowerCase();
+      const feed = document.getElementById("postsFeed");
+      const list = state.posts.filter(p => !q || p.text.toLowerCase().includes(q) || p.author.toLowerCase().includes(q));
 
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد سجلات بعد لهذا الموظف</td></tr>`;
+        feed.innerHTML = `<div class="card"><p class="muted">لا توجد منشورات مطابقة.</p></div>`;
         return;
       }
 
-      tbody.innerHTML = list.map(l => `
-        <tr>
-          <td><img class="thumb" src="${l.photo}" alt="صورة التوثيق" /></td>
-          <td><strong>${l.type}</strong></td>
-          <td>${l.stepNote}</td>
-          <td>${l.timeLabel}<br/><small style="color:var(--muted);">${l.gapLabel}</small></td>
-          <td>
-            ${l.distance}م — ${l.inside ? `<span class="badge badge-ok">داخل النطاق</span>` : `<span class="badge badge-err">خارج النطاق</span>`}<br/>
-            <a href="https://www.google.com/maps?q=${l.lat},${l.lng}" target="_blank" style="font-size:0.8rem;">خريطة</a>
-          </td>
-          <td>
-            <div>${l.uniformSelf}</div>
-            <span class="badge ${l.supervisorReview.includes("مخالفة") ? "badge-err" : l.supervisorReview.includes("مطابق") ? "badge-ok" : "badge-warn"}">${l.supervisorReview}</span>
-          </td>
-        </tr>
+      feed.innerHTML = list.map(p => `
+        <article class="card">
+          <div class="row">
+            <div>
+              <strong>${p.author}</strong>
+              <span class="muted"> — ${p.mood} • ${p.time}</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn secondary" onclick="startEditPost(${p.id})">✏️ تعديل</button>
+              <button class="btn secondary" onclick="deletePost(${p.id})">🗑️ حذف</button>
+            </div>
+          </div>
+          <p style="margin-top: 10px; line-height: 1.6;">${p.text}</p>
+          ${p.img ? `<img class="post-media" src="${p.img}" onclick="openLightbox(this.src)" alt="صورة المنشور" />` : ""}
+          <div class="post-actions">
+            <button class="btn secondary" onclick="toggleLike(${p.id})">
+              ${p.liked ? "❤️" : "👍"} إعجاب (${p.likes})
+            </button>
+            <button class="btn secondary" onclick="savePostToBookmarks(${p.id})">🔖 حفظ</button>
+          </div>
+          <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+            ${p.comments.map(c => `<div style="background: var(--surface-2); padding: 8px 12px; border-radius: 10px; font-size: 13px;">💬 ${c}</div>`).join("")}
+            <div class="row" style="margin-top: 4px;">
+              <input type="text" placeholder="اكتب تعليقاً..." style="flex: 1;" onkeydown="if(event.key==='Enter'){addComment(${p.id}, this)}" />
+              <button class="btn secondary" onclick="addComment(${p.id}, this.previousElementSibling)">تعليق</button>
+            </div>
+          </div>
+        </article>
       `).join("");
     }
 
-    let staffGpsMap = null;
-    let staffGpsMarker = null;
-    let selectedGpsEmployeeId = "";
+    /* المحادثات */
+    function renderChats() {
+      const q = document.getElementById("globalSearch").value.trim().toLowerCase();
+      const contactsEl = document.getElementById("chatContacts");
+      const filtered = state.chats.filter(c => !q || c.name.toLowerCase().includes(q));
 
-    function renderEmployeeGpsPanel() {
-      const list = document.getElementById("gpsEmployeeList");
-      if (!list) return;
-      const employees = state.employees || [];
-      list.innerHTML = employees.map(emp => {
-        const last = state.logs.find(log => log.empId === emp.id && Number.isFinite(Number(log.lat)) && Number.isFinite(Number(log.lng)));
-        const active = selectedGpsEmployeeId === emp.id;
-        return `<button type="button" class="btn-light" style="text-align:right;border:1px solid var(--border);background:${active ? "#dbeafe" : "#f8fafc"}" onclick="selectGpsEmployee('${emp.id}')">
-          <strong>${escapeGpsText(emp.name)}</strong><br><small>${last ? "آخر موقع محفوظ: " + new Date(last.timestamp).toLocaleString("ar-EG") : "لا يوجد موقع مسجل بعد"}</small>
-        </button>`;
-      }).join("") || '<p>لا يوجد موظفون مسجلون.</p>';
-      if (!selectedGpsEmployeeId && employees.length) selectedGpsEmployeeId = employees[0].id;
-      if (selectedGpsEmployeeId) showGpsEmployee(selectedGpsEmployeeId);
-      if (!employees.length) document.getElementById("gpsEmployeeInfo").textContent = "لا يوجد موظفون.";
-      setTimeout(initStaffGpsMap, 80);
+      if (!filtered.some(c => c.id === activeChatId)) {
+        activeChatId = filtered[0]?.id || null;
+      }
+
+      contactsEl.innerHTML = filtered.map(c => {
+        const last = c.messages[c.messages.length - 1]?.text || "لا توجد رسائل";
+        return `
+          <div class="chat-item ${c.id === activeChatId ? "active" : ""}" onclick="selectChat(${c.id})">
+            <strong>${c.name}</strong>
+            <div class="muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${last}</div>
+          </div>
+        `;
+      }).join("") || `<p class="muted">لا توجد محادثات.</p>`;
+
+      renderActiveChatMessages();
     }
 
-    function escapeGpsText(value) {
-      return String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    function selectChat(id) {
+      activeChatId = id;
+      renderChats();
     }
 
-    function selectGpsEmployee(id) {
-      selectedGpsEmployeeId = id;
-      renderEmployeeGpsPanel();
-    }
-
-    function showGpsEmployee(id) {
-      const emp = state.employees.find(item => item.id === id);
-      const last = state.logs.find(log => log.empId === id && Number.isFinite(Number(log.lat)) && Number.isFinite(Number(log.lng)));
-      const info = document.getElementById("gpsEmployeeInfo");
-      if (!emp || !last) {
-        info.innerHTML = emp ? '<strong>' + escapeGpsText(emp.name) + '</strong><br>لم يسجل الموظف موقع GPS حتى الآن.' : 'اختر موظفًا.';
+    function renderActiveChatMessages() {
+      const chat = state.chats.find(c => c.id === activeChatId);
+      const box = document.getElementById("messagesBox");
+      if (!chat) {
+        document.getElementById("activeChatName").textContent = "اختر محادثة";
+        document.getElementById("activeChatStatus").textContent = "";
+        box.innerHTML = "";
         return;
       }
-      info.innerHTML = '<strong>' + escapeGpsText(emp.name) + '</strong><br>' +
-        escapeGpsText(emp.role) + '<br>آخر تحديث: ' + new Date(last.timestamp).toLocaleString("ar-EG") +
-        '<br>الدقة التقريبية: ' + escapeGpsText(last.accuracy || "غير متاحة") + ' متر' +
-        '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(last.lat + "," + last.lng) + '">فتح الموقع في خرائط Google</a>';
-      if (staffGpsMap && Number.isFinite(Number(last.lat)) && Number.isFinite(Number(last.lng))) {
-        const point = [Number(last.lat), Number(last.lng)];
-        staffGpsMap.setView(point, 17);
-        if (staffGpsMarker) staffGpsMarker.setLatLng(point);
-        else staffGpsMarker = L.marker(point).addTo(staffGpsMap);
-        staffGpsMarker.bindPopup(escapeGpsText(emp.name)).openPopup();
-      }
+      document.getElementById("activeChatName").textContent = chat.name;
+      document.getElementById("activeChatStatus").textContent = chat.status;
+      box.innerHTML = chat.messages.map(m => `
+        <div class="bubble ${m.from === "me" ? "me" : ""}">
+          <div>${m.text}</div>
+          ${m.img ? `<img src="${m.img}" onclick="openLightbox(this.src)" alt="مرفق" />` : ""}
+          <div class="muted" style="font-size: 11px; margin-top: 4px;">${m.time}</div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
     }
 
-    function initStaffGpsMap() {
-      const el = document.getElementById("staffGpsMap");
-      if (!el || !window.L) return;
-      if (!staffGpsMap) {
-        staffGpsMap = L.map(el).setView([Number(state.pitch.lat), Number(state.pitch.lng)], 15);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(staffGpsMap);
-        L.circle([Number(state.pitch.lat), Number(state.pitch.lng)], {
-          radius: Number(state.pitch.radiusMeters || 120), color: "#d97706", fillOpacity: 0.08
-        }).addTo(staffGpsMap);
-      }
-      staffGpsMap.invalidateSize();
-      if (selectedGpsEmployeeId) showGpsEmployee(selectedGpsEmployeeId);
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const chat = state.chats.find(c => c.id === activeChatId);
+      if (!text || !chat) return;
+      const now = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      chat.messages.push({ from: "me", text, img: "", time: now });
+      input.value = "";
+      saveState();
+      renderChats();
+      showToast("تم إرسال الرسالة");
     }
 
-    function renderEmployeeRegistry() {
-      const tbody = document.getElementById("employeeRegistryBody");
-      if (!tbody) return;
-      const query = normalizeNationalId(document.getElementById("employeeRegistrySearch")?.value || "").toLowerCase();
-      const registered = (state.employees || []).filter(emp => /^\d{14}$/.test(normalizeNationalId(emp.nationalId)));
-      const filtered = registered.filter(emp => {
-        const name = String(emp.name || "").toLowerCase();
-        const nationalId = normalizeNationalId(emp.nationalId);
-        return !query || name.includes(query) || nationalId.includes(query);
+    function sendChatImage(e) {
+      const file = e.target.files[0];
+      const chat = state.chats.find(c => c.id === activeChatId);
+      if (!file || !chat) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const now = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        chat.messages.push({ from: "me", text: "صورة مرفقة", img: reader.result, time: now });
+        saveState();
+        renderChats();
+        showToast("تم إرسال الصورة");
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    }
+
+    function createNewChat() {
+      const name = prompt("اسم الشخص أو المجموعة:");
+      if (!name || !name.trim()) return;
+      const newChat = { id: Date.now(), name: name.trim(), status: "متصل الآن", messages: [] };
+      state.chats.unshift(newChat);
+      activeChatId = newChat.id;
+      saveState();
+      renderChats();
+      showToast("تم إنشاء المحادثة");
+    }
+
+    function startCall(type) {
+      const chat = state.chats.find(c => c.id === activeChatId);
+      if (!chat) return showToast("اختر محادثة أولاً");
+      callSeconds = 0;
+      isMuted = false;
+      document.getElementById("muteBtn").textContent = "🎤 كتم الميكروفون";
+      document.getElementById("callTitle").textContent = `مكالمة ${type} مع ${chat.name}`;
+      document.getElementById("callTimer").textContent = "00:00";
+      document.getElementById("callModal").classList.add("open");
+      clearInterval(callInterval);
+      callInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+        const s = String(callSeconds % 60).padStart(2, "0");
+        document.getElementById("callTimer").textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById("muteBtn").textContent = isMuted ? "🔇 إلغاء الكتم" : "🎤 كتم الميكروفون";
+    }
+
+    function endCall() {
+      clearInterval(callInterval);
+      closeModal("callModal");
+      showToast("تم إنهاء المكالمة");
+    }
+
+    /* القنوات واستطلاعات الرأي */
+    function createChannel() {
+      const name = prompt("اسم القناة الجديدة:");
+      if (!name || !name.trim()) return;
+      const folder = prompt("المجلد (تقنية / مجتمع / أخبار):", "تقنية") || "تقنية";
+      const text = prompt("أول رسالة في القناة:") || "مرحباً بكم في القناة.";
+      state.channels.unshift({ id: Date.now(), name: name.trim(), folder: folder.trim(), text, views: 1, poll: null });
+      saveState();
+      renderChannels();
+      showToast("تم إنشاء القناة");
+    }
+
+    function openPollModal() {
+      if (!state.channels.length) return showToast("أنشئ قناة أولاً");
+      document.getElementById("pollModal").classList.add("open");
+    }
+
+    function submitPoll() {
+      const q = document.getElementById("pollQuestion").value.trim();
+      const opts = [
+        document.getElementById("pollOpt1").value.trim(),
+        document.getElementById("pollOpt2").value.trim(),
+        document.getElementById("pollOpt3").value.trim()
+      ].filter(Boolean);
+      if (!q || opts.length < 2) return showToast("أدخل السؤال وخيارين على الأقل");
+
+      state.channels[0].poll = {
+        question: q,
+        options: opts.map(label => ({ label, votes: 0 })),
+        votedIndex: null
+      };
+      ["pollQuestion", "pollOpt1", "pollOpt2", "pollOpt3"].forEach(id => document.getElementById(id).value = "");
+      closeModal("pollModal");
+      saveState();
+      renderChannels();
+      showToast("تم نشر استطلاع الرأي");
+    }
+
+    function votePoll(channelId, idx) {
+      const ch = state.channels.find(c => c.id === channelId);
+      if (!ch || !ch.poll) return;
+      if (ch.poll.votedIndex !== null) {
+        ch.poll.options[ch.poll.votedIndex].votes--;
+      }
+      ch.poll.votedIndex = idx;
+      ch.poll.options[idx].votes++;
+      saveState();
+      renderChannels();
+      showToast("تم تسجيل صوتك");
+    }
+
+    function renderChannels() {
+      const folder = document.getElementById("channelFolderFilter").value;
+      const q = document.getElementById("globalSearch").value.trim().toLowerCase();
+      const list = state.channels.filter(c => {
+        const matchFolder = folder === "all" || c.folder === folder;
+        const matchQ = !q || c.name.toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
+        return matchFolder && matchQ;
       });
-      document.getElementById("registeredEmployeesCount").textContent = registered.length + " عامل";
-      if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">' +
-          (registered.length ? "لا توجد نتائج مطابقة للبحث." : "لا يوجد عمال مسجلون بالرقم القومي حتى الآن.") +
-          '</td></tr>';
-        return;
-      }
-      tbody.innerHTML = filtered.map(emp => `
-        <tr>
-          <td><strong>${escapeGpsText(emp.name)}</strong></td>
-          <td dir="ltr" style="text-align:right;font-variant-numeric:tabular-nums">${escapeGpsText(normalizeNationalId(emp.nationalId))}</td>
-          <td>${escapeGpsText(emp.role || "موظف نادي")}</td>
-          <td><span class="badge ${emp.passwordHash ? "badge-ok" : "badge-warn"}">${emp.passwordHash ? "فعّل كلمة المرور" : "لم يفعّل الحساب بعد"}</span></td>
-        </tr>
-      `).join("");
+
+      document.getElementById("channelsList").innerHTML = list.map(c => {
+        let pollHtml = "";
+        if (c.poll) {
+          const total = c.poll.options.reduce((sum, o) => sum + o.votes, 0);
+          pollHtml = `
+            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+              <strong>📊 ${c.poll.question}</strong>
+              ${c.poll.options.map((o, i) => {
+                const pct = total ? Math.round((o.votes / total) * 100) : 0;
+                const active = c.poll.votedIndex === i ? "border-color: var(--primary);" : "";
+                return `
+                  <button class="poll-option" style="${active}" onclick="votePoll(${c.id}, ${i})">
+                    <span>${c.poll.votedIndex === i ? "✅ " : ""}${o.label}</span>
+                    <span>${pct}% (${o.votes})</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="card">
+            <div class="row">
+              <strong>📢 ${c.name}</strong>
+              <span class="platform-tag tag-tg">${c.folder} • 👁️ ${c.views}</span>
+            </div>
+            <p style="margin-top: 10px; line-height: 1.6;">${c.text}</p>
+            ${pollHtml}
+          </div>
+        `;
+      }).join("") || `<div class="card"><p class="muted">لا توجد قنوات مطابقة.</p></div>`;
     }
 
-    function renderAdmin() {
-      document.getElementById("pitchLatInput").value = state.pitch.lat;
-      document.getElementById("pitchLngInput").value = state.pitch.lng;
-      document.getElementById("pitchRadiusInput").value = state.pitch.radiusMeters;
-      renderEmployeeGpsPanel();
-      renderEmployeeRegistry();
-
-      const tbody = document.getElementById("adminLogsBody");
-      if (!state.logs.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد سجلات متابعة حتى الآن</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = state.logs.map(l => `
-        <tr>
-          <td><img class="thumb" src="${l.photo}" alt="صورة" /></td>
-          <td><strong>${l.empName}</strong><br/><small style="color:var(--muted);">${l.empRole}</small></td>
-          <td><strong>${l.type}</strong><br/><span>${l.stepNote}</span></td>
-          <td>${l.timeLabel}<br/><small style="color:var(--muted);">${l.gapLabel}</small></td>
-          <td>
-            ${l.distance}م (${l.inside ? "داخل النطاق" : "خارج النطاق"})<br/>
-            <a href="https://www.google.com/maps?q=${l.lat},${l.lng}" target="_blank" style="font-size:0.8rem;">فتح GPS</a>
-          </td>
-          <td>
-            <div>${l.uniformSelf}</div>
-            <span class="badge ${l.supervisorReview.includes("مخالفة") ? "badge-err" : l.supervisorReview.includes("مطابق") ? "badge-ok" : "badge-warn"}">${l.supervisorReview}</span>
-          </td>
-          <td class="no-print" style="display:flex; flex-direction:column; gap:5px;">
-            <button class="btn-ok" onclick="reviewUniform('${l.id}', 'مطابق للزي الرسمي')">مطابق</button>
-            <button class="btn-err" onclick="reviewUniform('${l.id}', 'مخالفة زي')">مخالفة</button>
-          </td>
-        </tr>
-      `).join("");
+    /* المحفوظات والإشعارات والملف الشخصي */
+    function addQuickSaved() {
+      const input = document.getElementById("quickNoteInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.saved.unshift({ id: Date.now(), text, source: "ملاحظة سريعة" });
+      input.value = "";
+      saveState();
+      renderSaved();
+      showToast("تمت الإضافة إلى المحفوظات");
     }
 
-    function exportCSV() {
-      const headers = ["الموظف", "الدور", "النوع", "الخطوة", "الوقت", "المسافة_متر", "داخل_النطاق", "الزي_الموظف", "تقييم_المشرف", "Lat", "Lng"];
-      const rows = state.logs.map(l => [
-        l.empName, l.empRole, l.type, l.stepNote, l.timeLabel, l.distance,
-        l.inside ? "نعم" : "لا", l.uniformSelf, l.supervisorReview, l.lat, l.lng
-      ]);
-      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    function removeSaved(id) {
+      state.saved = state.saved.filter(s => s.id !== id);
+      saveState();
+      renderSaved();
+    }
+
+    function renderSaved() {
+      const el = document.getElementById("savedList");
+      el.innerHTML = state.saved.map(s => `
+        <div class="card row">
+          <div>
+            <div>${s.text}</div>
+            <div class="muted">${s.source}</div>
+          </div>
+          <button class="btn secondary" onclick="removeSaved(${s.id})">حذف</button>
+        </div>
+      `).join("") || `<div class="card"><p class="muted">لا توجد عناصر محفوظة.</p></div>`;
+    }
+
+    function renderNotifications() {
+      const el = document.getElementById("notificationsList");
+      el.innerHTML = state.notifications.map(n => `
+        <div class="card" style="padding: 12px 16px;">🔔 ${n.text}</div>
+      `).join("") || `<p class="muted">لا توجد إشعارات.</p>`;
+    }
+
+    function clearNotifications() {
+      state.notifications = [];
+      saveState();
+      renderNotifications();
+      showToast("تم مسح الإشعارات");
+    }
+
+    function saveProfile() {
+      const name = document.getElementById("profileNameInput").value.trim();
+      const bio = document.getElementById("profileBioInput").value.trim();
+      if (!name) return showToast("يرجى إدخال الاسم");
+      state.profile.name = name;
+      state.profile.bio = bio;
+      saveState();
+      showToast("تم حفظ بيانات الملف الشخصي");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `club-staff-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = "nexus-social-backup.json";
       a.click();
       URL.revokeObjectURL(url);
+      showToast("تم تصدير النسخة الاحتياطية");
     }
 
-    function populateEmployeeSelects() {
-      const empSel = document.getElementById("empSelect");
-      const prevId = empSel.value;
-      empSel.innerHTML = state.employees
-        .map(e => `<option value="${e.id}">${e.name} — ${e.role}</option>`)
-        .join("");
-      if (prevId && state.employees.some(e => e.id === prevId)) empSel.value = prevId;
-
-      const surSel = document.getElementById("surpriseTargetSelect");
-      surSel.innerHTML =
-        `<option value="ALL">جميع موظفي النادي</option>` +
-        state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-
-      renderEmployeeLogs();
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...structuredClone(defaultState), ...parsed };
+          saveState();
+          applyTheme();
+          renderCurrentTab();
+          showToast("تم استيراد البيانات بنجاح");
+        } catch {
+          showToast("ملف النسخة الاحتياطية غير صالح");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
     }
 
-    function renderEmployeeView() {
-      populateEmployeeSelects();
-      updateGPSDisplay();
-      checkSurpriseBanner();
+    applyTheme();
+    updateBadges();
+    renderCurrentTab();
+    if (state.pinCode) {
+      document.getElementById("lockScreen").classList.add("open");
     }
-
-    populateEmployeeSelects();
-    refreshGPS(false);
-    checkSurpriseBanner();
   </script>
 </body>
 </html>
