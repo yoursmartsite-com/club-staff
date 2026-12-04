@@ -379,9 +379,12 @@
     .bubble:not(.me) { align-self:flex-start; border-top-right-radius:3px; }
     .bubble.me { align-self:flex-end; background:#005c4b; border:0; color:#e9edef; border-top-left-radius:3px; }
     .bubble-time { display:block; text-align:left; color:#b6c8c2; font-size:10px; margin-top:4px; }
+    .bubble-expiry { display:block; color:#ffd166; font-size:10px; margin-top:5px; }
     .bubble img { max-width:min(260px,100%); border-radius:7px; margin-top:6px; display:block; cursor:zoom-in; }
     .bubble audio { display:block; width:min(260px,100%); max-width:100%; margin-top:5px; }
     .chat-compose-wrap { padding:10px 14px; background:#202c33; border-top:1px solid #26343d; }
+    .image-expiry-row { display:flex; align-items:center; gap:8px; padding:0 4px 9px; color:#aebac1; font-size:12px; }
+    .image-expiry-row select { width:auto; max-width:160px; padding:7px 10px; border:1px solid #40515b; border-radius:9px; background:#2a3942; color:#e9edef; font-size:12px; }
     .chat-compose { display:flex; align-items:center; gap:9px; }
     .chat-compose input[type=text] { flex:1; min-width:0; border:0; outline:0; border-radius:24px; padding:13px 17px; background:#2a3942; color:#e9edef; }
     .chat-tool-btn .line-icon { width:20px; height:20px; }
@@ -703,6 +706,7 @@
               </header>
               <div id="messagesBox" class="messages-box"><div class="chat-empty">اختار محادثة من القائمة وابدأ الكلام 👋</div></div>
               <div class="chat-compose-wrap">
+                <div class="image-expiry-row"><label for="imageExpirySelect">⏳ اختفاء الصورة بعد:</label><select id="imageExpirySelect"><option value="10">10 ثوانٍ</option><option value="60" selected>دقيقة واحدة</option><option value="3600">ساعة واحدة</option><option value="86400">24 ساعة</option></select></div>
                 <form class="chat-compose" onsubmit="sendChatMessage(event)">
                   <label class="chat-tool-btn" title="إرفاق صورة"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.4 11.1-8.5 8.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><input id="chatImageInput" type="file" accept="image/*" hidden onchange="sendChatImage(event)" /></label>
                   <input id="chatInput" type="text" placeholder="اكتب رسالة..." autocomplete="off" />
@@ -1763,7 +1767,7 @@
       $("messagesBox").innerHTML=data.messages.map(m=>{
         const stamp=new Date(m.createdAt).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
         const audio=m.audioUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.audioUrl)?'<audio controls preload="metadata" src="'+esc(m.audioUrl)+'"></audio><small>🎤 رسالة صوتية · '+Number(m.durationSeconds||0)+' ث</small>':"";
-        const image=m.imageUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.imageUrl)?'<img src="'+esc(m.imageUrl)+'" alt="صورة مرفقة" onclick="openLightbox(this.src)" loading="lazy">':"";
+        const image=m.imageUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.imageUrl)?'<img src="'+esc(m.imageUrl)+'" alt="صورة مرفقة" onclick="openLightbox(this.src)" loading="lazy">'+(m.expiresAt?'<small class="bubble-expiry">⏳ تختفي '+(Math.max(0,Math.ceil((Number(m.expiresAt)-Date.now())/1000))<=60?'خلال '+Math.max(0,Math.ceil((Number(m.expiresAt)-Date.now())/1000))+' ثانية':'خلال '+Math.ceil((Number(m.expiresAt)-Date.now())/60000)+' دقيقة')+'</small>':''):"";
         return '<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':"")+image+audio+'<span class="bubble-time">'+stamp+'</span></div>';
       }).join("")||'<div class="chat-empty">لا توجد رسائل بعد. ابعت أول رسالة 👋</div>';
       $("messagesBox").scrollTop=$("messagesBox").scrollHeight;
@@ -1787,7 +1791,8 @@
       const response=await fetch(API_BASE+"/api/social/upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});
       const uploaded=await response.json();
       if(!response.ok||!uploaded.success)throw new Error(uploaded.message||"تعذر رفع الصورة");
-      await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,imageUrl:uploaded.url})});
+      const expirySeconds=Number($("imageExpirySelect")?.value||60);
+      await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,imageUrl:uploaded.url,expirySeconds})});
       chat.lastMessage="📷 صورة";chat.updatedAt=Date.now();await window.renderChats();showToast("تم إرسال الصورة");
     }catch(error){showToast(error.message);}
     finally{input.value="";}
