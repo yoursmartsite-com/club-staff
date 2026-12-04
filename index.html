@@ -1964,9 +1964,10 @@ window.renderChannels=function(){
   const box=$("contactSyncResults");box.textContent="جارٍ طلب إذن جهات الاتصال...";
   try{
    if(!window.NexusNativeContacts?.find)throw new Error("مزامنة جهات الاتصال متاحة داخل تطبيق Android بعد تثبيت النسخة الجديدة فقط.");
-   const result=await window.NexusNativeContacts.find({fields:["name","phoneNumbers"],hasPhoneNumber:true});
+   await window.NexusNativeContacts.requestPermissions();
+   const result=await window.NexusNativeContacts.getContacts({projection:{name:true,phones:true}});
    const rows=[];
-   for(const c of result.contacts||[])for(const p of c.phoneNumbers||[]){const h=await phoneHash(p.value);if(h)rows.push(h);}
+   for(const c of result.contacts||[])for(const p of c.phones||[]){const h=await phoneHash(p.number);if(h)rows.push(h);}
    const hashes=[...new Set(rows)];
    if(!hashes.length){box.textContent="لم يتم العثور على أرقام صالحة.";return;}
    const data=await window.socialApi("/api/social/contacts/match",{method:"POST",body:JSON.stringify({hashes})});
