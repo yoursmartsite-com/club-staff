@@ -1885,9 +1885,6 @@
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
     }
   });
-  const logoutButton=document.createElement("button");
-  logoutButton.className="icon-btn";logoutButton.textContent="خروج";logoutButton.type="button";logoutButton.onclick=logoutSocial;
-  document.querySelector(".top-actions")?.appendChild(logoutButton);
 })();
 </script>
 <script>
@@ -1912,7 +1909,8 @@ window.loadFriendRequests=async function(){
  }catch(e){box.textContent=e.message;}
 };
 const originalSwitchTab=window.switchTab;
-window.switchTab=function(tab){if(tab==="notifications")window.clearNotifications();originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
+window.socialCurrentTab="feed";
+window.switchTab=function(tab){window.socialCurrentTab=tab;if(tab==="notifications")window.clearNotifications();originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
@@ -2010,7 +2008,7 @@ window.renderChannels=function(){
    if(menu?.classList.contains('open')){closeSocialMoreMenu(true);return;}
    const layout=document.getElementById('chatLayout');
    if(layout?.classList.contains('chat-open')){window.closeMobileChat?.();history.pushState({socialApp:true},'','#app');return;}
-   const active=document.querySelector('.nav-item.active')?.dataset.tab||'feed';
+   const active=window.socialCurrentTab||'feed';
    if(active!=='feed'){window.switchTab('feed');history.pushState({socialApp:true},'','#app');return;}
    history.pushState({socialApp:true},'','#app');
    const now=Date.now();
