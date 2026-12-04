@@ -288,8 +288,25 @@ async function route(request,env) {
       const {auth,profile}=await mustUser(request,env),toUid=safeText(body.toUid,100);
       if(!toUid||toUid===auth.localId)return json({success:false,message:"اختر مستخدماً آخر"},400);
       const target=await getDoc(env,"social_users",toUid);if(!target||target.disabled)return json({success:false,message:"المستخدم غير موجود"},404);
-      const id=[auth.localId,toUid].sort().join("_");
-      await putDoc(env,"social_friend_requests",id,{fromUid:auth.localId,toUid,status:"pending",fromName:profile.name,createdAt:Date.now()});
+      const pairId=[auth.localId,toUid].sort().join("_");
+      if(await getDoc(env,"social_friendships",pairId))return json({success:true,message:"هذا المستخدم ضمن أصدقائك بالفعل"});
+      const directedId=auth.localId+"_"+toUid,reverseId=toUid+"_"+auth.localId;
+      const [sameDirection,reverseDirection,legacy]=await Promise.all([
+        getDoc(env,"social_friend_requests",directedId),
+        getDoc(env,"social_friend_requests",reverseId),
+        getDoc(env,"social_friend_requests",pairId)
+      ]);
+      const samePending=[sameDirection,legacy].some(r=>r&&r.status==="pending"&&r.fromUid===auth.localId&&r.toUid===toUid);
+      if(samePending)return json({success:true,message:"طلب الصداقة مُرسل بالفعل، في انتظار الرد"});
+      const reversePending=[reverseDirection,legacy].find(r=>r&&r.status==="pending"&&r.fromUid===toUid&&r.toUid===auth.localId);
+      if(reversePending){
+        await putDoc(env,"social_friendships",pairId,{members:[auth.localId,toUid],createdAt:Date.now()});
+        await putDoc(env,"social_friend_requests",reversePending.id||reverseId,{...reversePending,status:"accepted",updatedAt:Date.now()});
+        await notify(env,toUid,"friend_accept","تم قبول طلب الصداقة المتبادل",auth.localId);
+        await notify(env,auth.localId,"friend_accept","تمت إضافة "+(target.name||"المستخدم")+" إلى أصدقائك",toUid);
+        return json({success:true,message:"كان هذا المستخدم قد أرسل لك طلباً؛ تمت إضافة الصداقة للطرفين"});
+      }
+      await putDoc(env,"social_friend_requests",directedId,{fromUid:auth.localId,toUid,status:"pending",fromName:profile.name,createdAt:Date.now()});
       await notify(env,toUid,"friend_request","أرسل لك "+profile.name+" طلب صداقة",auth.localId);
       return json({success:true,message:"تم إرسال طلب الصداقة"});
     }
@@ -368,7 +385,9 @@ async function route(request,env) {
     }
     if(method==="GET"&&path==="/api/social/requests"){
       const {auth}=await mustUser(request,env),all=await listDocs(env,"social_friend_requests",300);
-      return json({success:true,requests:all.filter(r=>r.toUid===auth.localId&&r.status==="pending")});
+      const unique=new Map();
+      all.filter(r=>r.toUid===auth.localId&&r.status==="pending").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(r=>{if(r.fromUid&&!unique.has(r.fromUid))unique.set(r.fromUid,r);});
+      return json({success:true,requests:[...unique.values()]});
     }
     if(method==="GET"&&path==="/api/social/notifications"){
       const {auth}=await mustUser(request,env);
