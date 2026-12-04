@@ -1705,7 +1705,11 @@
     setAuthMode("login");
     if(socialToken){try{const me=await api("/api/social/me");await enterApp(me.profile);}catch(error){localStorage.removeItem(TOKEN_KEY);socialToken="";lockApp(error.message);}}
     else lockApp();
-    if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    if("serviceWorker" in navigator){
+      let reloading=false;
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!reloading){reloading=true;location.reload();}});
+      navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
+    }
   });
   const logoutButton=document.createElement("button");
   logoutButton.className="icon-btn";logoutButton.textContent="خروج";logoutButton.type="button";logoutButton.onclick=logoutSocial;
