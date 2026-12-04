@@ -15,7 +15,7 @@ function json(data,status=200,headers={}) {
 }
 function cors(origin,env) {
   const allowed=(env.APP_ORIGIN||"").split(",").map(x=>x.trim()).filter(Boolean);
-  const ok=origin&&(allowed.includes(origin)||origin.endsWith(".github.io")||origin==="https://yoursmartsite-com.github.io");
+  const ok=origin&&(allowed.includes(origin)||origin==="https://yoursmartsite-com.github.io");
   return {"Access-Control-Allow-Origin":ok?origin:"null","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"};
 }
 function field(v) {
@@ -139,7 +139,7 @@ async function route(request,env) {
       const base=String(env.MEDIA_PUBLIC_URL).replace(/\/$/,"");
       const publicUrl=base+"/"+key.split("/").map(encodeURIComponent).join("/");
       return json({success:true,url:publicUrl,key});
-    }catch(error){return json({success:false,message:error.message||"تعذر رفع الصورة"},500);}
+    }catch(error){const message=error.message||"تعذر رفع الصورة";return json({success:false,message},/سجّل الدخول|جلسة الدخول/.test(message)?401:500);}
   }
   let body={};
   if(method==="POST"){try{body=await request.json();}catch{return json({success:false,message:"بيانات الطلب غير صالحة"},400);}}
@@ -147,11 +147,13 @@ async function route(request,env) {
     if(method==="POST"&&path==="/api/social/register"){
       const email=safeText(body.email,160).toLowerCase(),password=String(body.password||""),name=safeText(body.name,50),username=safeText(body.username,24).toLowerCase().replace(/[^a-z0-9_.]/g,"");
       if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||name.length<2||username.length<3)return json({success:false,message:"أدخل اسماً وبريداً صحيحاً واسم مستخدم من 3 أحرف وكلمة مرور 8 أحرف على الأقل"},400);
-      const existing=await listDocs(env,"social_users",500);
-      if(existing.some(x=>x.username===username))return json({success:false,message:"اسم المستخدم مستخدم بالفعل"},409);
+      const usernameRecord=await getDoc(env,"social_usernames",username);
+      const existing=usernameRecord?[]:await listDocs(env,"social_users",500);
+      if(usernameRecord||existing.some(x=>x.username===username))return json({success:false,message:"اسم المستخدم مستخدم بالفعل"},409);
       const account=await authPost(env,"accounts:signUp",{email,password,returnSecureToken:true});
       const profile={uid:account.localId,name,username,bio:"",avatar:"",createdAt:Date.now(),disabled:false};
       await putDoc(env,"social_users",account.localId,profile);
+      await putDoc(env,"social_usernames",username,{uid:account.localId,createdAt:Date.now()});
       return json({success:true,idToken:account.idToken,refreshToken:account.refreshToken,expiresIn:account.expiresIn,profile});
     }
     if(method==="POST"&&path==="/api/social/forgot-password"){
