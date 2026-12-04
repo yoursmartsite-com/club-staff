@@ -1710,7 +1710,8 @@
       $("messagesBox").innerHTML=data.messages.map(m=>{
         const stamp=new Date(m.createdAt).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
         const audio=m.audioUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.audioUrl)?'<audio controls preload="metadata" src="'+esc(m.audioUrl)+'"></audio><small>🎤 رسالة صوتية · '+Number(m.durationSeconds||0)+' ث</small>':"";
-        return '<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':"")+audio+'<span class="bubble-time">'+stamp+'</span></div>';
+        const image=m.imageUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.imageUrl)?'<img src="'+esc(m.imageUrl)+'" alt="صورة مرفقة" onclick="openLightbox(this.src)" loading="lazy">':"";
+        return '<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':"")+image+audio+'<span class="bubble-time">'+stamp+'</span></div>';
       }).join("")||'<div class="chat-empty">لا توجد رسائل بعد. ابعت أول رسالة 👋</div>';
       $("messagesBox").scrollTop=$("messagesBox").scrollHeight;
       const last=data.messages[data.messages.length-1];
@@ -1722,6 +1723,21 @@
     if(!text||!chat)return;
     try {await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text})});input.value="";chat.lastMessage=text;chat.updatedAt=Date.now();await renderChats();}
     catch(error){showToast(error.message);}
+  };
+  window.sendChatImage=async function(event){
+    const input=event.target,file=input.files?.[0],chat=state.chats.find(c=>String(c.id)===String(activeChatId));
+    if(!file||!chat)return;
+    if(!file.type.startsWith("image/")){showToast("اختر صورة فقط");input.value="";return;}
+    if(file.size>5*1024*1024){showToast("حجم الصورة يجب ألا يتجاوز 5 ميجابايت");input.value="";return;}
+    try{
+      const form=new FormData();form.append("file",file);
+      const response=await fetch(API_BASE+"/api/social/upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});
+      const uploaded=await response.json();
+      if(!response.ok||!uploaded.success)throw new Error(uploaded.message||"تعذر رفع الصورة");
+      await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,imageUrl:uploaded.url})});
+      chat.lastMessage="📷 صورة";chat.updatedAt=Date.now();await window.renderChats();showToast("تم إرسال الصورة");
+    }catch(error){showToast(error.message);}
+    finally{input.value="";}
   };
   window.toggleVoiceRecording=async function(){
     const button=$("voiceRecordBtn"),status=$("voiceStatus"),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
