@@ -657,8 +657,11 @@
                   📎
                   <input id="chatImageInput" type="file" accept="image/*" hidden onchange="sendChatImage(event)" />
                 </label>
-                <input id="chatInput" type="text" placeholder="اكتب رسالتك..." style="flex: 1;" required />
+                <input id="chatInput" type="text" placeholder="اكتب رسالتك..." style="flex: 1;" />
+                <button id="voiceRecordBtn" class="btn secondary" type="button" onclick="toggleVoiceRecording()" title="تسجيل رسالة صوتية">🎙️</button>
                 <button class="btn" type="submit">إرسال</button>
+              </form>
+              <div id="voiceStatus" class="muted" style="font-size:12px;min-height:18px;margin-top:6px"></div>
               </form>
             </div>
           </div>
@@ -1518,6 +1521,7 @@
   let authMode = "login";
   let refreshTimer = null;
   let pendingPostImg = "";
+  let voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceStopTimer=null,voiceBusy=false;
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function api(path, options={}) {
@@ -1690,7 +1694,7 @@
     if(!chat){$("messagesBox").innerHTML="";return;}
     try {
       const data=await api("/api/social/messages?chatId="+encodeURIComponent(chat.id));
-      $("messagesBox").innerHTML=data.messages.map(m=>'<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'"><div>'+esc(m.text)+'</div><div class="muted" style="font-size:11px;margin-top:4px">'+new Date(m.createdAt).toLocaleString("ar-EG")+'</div></div>').join("");
+      $("messagesBox").innerHTML=data.messages.map(m=>'<div class="bubble '+(m.senderUid===window.socialUid?"me":"")+'">'+(m.text?'<div>'+esc(m.text)+'</div>':'')+(m.audioUrl&&/^https:\/\/res\.cloudinary\.com\/g21wbsl1\//.test(m.audioUrl)?'<audio controls preload="metadata" style="display:block;max-width:100%;width:260px;margin-top:6px" src="'+esc(m.audioUrl)+'"></audio><div class="muted" style="font-size:11px">🎤 رسالة صوتية · '+Number(m.durationSeconds||0)+' ث</div>':'')+'<div class="muted" style="font-size:11px;margin-top:4px">'+new Date(m.createdAt).toLocaleString("ar-EG")+'</div></div>').join("");
       $("messagesBox").scrollTop=$("messagesBox").scrollHeight;
     } catch(error){$("messagesBox").textContent=error.message;}
   };
@@ -1700,7 +1704,42 @@
     try {await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text})});input.value="";await renderChats();}
     catch(error){showToast(error.message);}
   };
-  window.sendChatImage=function(){showToast("إرسال الصور في المحادثات يحتاج تفعيل مخزن الملفات الآمن");};
+  window.toggleVoiceRecording=async function(){
+    const button=$("voiceRecordBtn"),status=$("voiceStatus"),chat=state.chats.find(c=>String(c.id)===String(activeChatId));
+    if(!chat)return showToast("اختر محادثة أولاً");
+    if(voiceBusy)return;
+    if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){showToast("تسجيل الصوت غير مدعوم في هذا المتصفح؛ افتح الموقع عبر HTTPS أو استخدم متصفحاً أحدث");return;}
+    try{
+      voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
+      const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type))||"";
+      voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:{});
+      voiceChunks=[];voiceStartedAt=Date.now();
+      voiceRecorder.ondataavailable=event=>{if(event.data?.size)voiceChunks.push(event.data);};
+      voiceRecorder.onstop=async()=>{
+        clearTimeout(voiceStopTimer);
+        voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
+        button.textContent="🎙️";button.disabled=true;voiceBusy=true;status.textContent="جارٍ رفع الرسالة الصوتية...";
+        const durationSeconds=Math.min(120,Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000)));
+        const type=voiceRecorder.mimeType||"audio/webm";
+        const extension=type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";
+        const blob=new Blob(voiceChunks,{type});
+        if(blob.size>10*1024*1024){status.textContent="حجم التسجيل أكبر من 10 ميجابايت";button.disabled=false;voiceBusy=false;return;}
+        try{
+          const form=new FormData();form.append("file",blob,"voice-message."+extension);
+          const response=await fetch(API_BASE+"/api/social/audio-upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});
+          const uploaded=await response.json();
+          if(!response.ok||!uploaded.success)throw new Error(uploaded.message||"تعذر رفع التسجيل");
+          await api("/api/social/messages",{method:"POST",body:JSON.stringify({chatId:chat.id,text:"",audioUrl:uploaded.url,durationSeconds})});
+          status.textContent="تم إرسال الرسالة الصوتية ✓";await window.renderChats();
+        }catch(error){status.textContent="";showToast(error.message);}
+        finally{button.disabled=false;voiceBusy=false;voiceChunks=[];}
+      };
+      voiceRecorder.start();button.textContent="⏹️";status.textContent="جارٍ التسجيل... اضغط لإيقاف التسجيل والإرسال";
+      voiceStopTimer=setTimeout(()=>{if(voiceRecorder?.state==="recording")voiceRecorder.stop();},120000);
+    }catch(error){voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;showToast(error.name==="NotAllowedError"?"اسمح باستخدام الميكروفون من إعدادات المتصفح":"تعذر تشغيل الميكروفون: "+error.message);}
+  };
   window.startCall=function(){showToast("المكالمات الصوتية والمرئية تحتاج خدمة WebRTC وإشارات اتصال؛ لن أعرض مكالمة وهمية");};
   window.deleteSocialPost=async function(id) {
     if(!confirm("هل تريد حذف هذا المنشور نهائياً؟"))return;
