@@ -579,7 +579,10 @@
 .more-action{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-weight:650;text-align:right}
 @media(max-width:420px){.more-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.social-more-overlay{padding:62px 9px 10px}}
 
-  </style>
+  
+/* Stories composer and viewer */
+.story-card{position:relative;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:linear-gradient(145deg,#262626,#111)}.story-card .story-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78}.story-card .story-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent 70%)}.story-card .story-author{position:relative;z-index:2;text-shadow:0 1px 5px #000}.story-modal{width:min(440px,94vw);max-height:92dvh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px}.story-preview{width:100%;max-height:55dvh;object-fit:contain;background:#080808;border-radius:14px;margin-top:12px}.story-viewer{position:fixed;inset:0;z-index:10050;background:#050505;display:none;align-items:center;justify-content:center;padding:18px}.story-viewer.open{display:flex}.story-viewer-inner{width:min(440px,100%);height:min(780px,92dvh);position:relative;border-radius:18px;overflow:hidden;background:#171717;display:flex;align-items:center;justify-content:center;color:#fff}.story-viewer-inner img,.story-viewer-inner video{width:100%;height:100%;object-fit:contain;background:#050505}.story-viewer-copy{position:absolute;bottom:0;left:0;right:0;padding:28px 18px 22px;background:linear-gradient(transparent,rgba(0,0,0,.88));white-space:pre-wrap}.story-viewer-top{position:absolute;z-index:3;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;color:white;text-shadow:0 1px 5px #000}.story-progress{height:3px;background:#7778;border-radius:5px;position:absolute;top:8px;left:12px;right:12px;z-index:4}.story-progress span{display:block;height:100%;background:#fff;width:100%}
+</style>
 <script type="module">import { Contacts } from "https://esm.sh/@capacitor-community/contacts@8.0.0"; window.NexusNativeContacts=Contacts;</script>
 </head>
 <body class="social-locked">
@@ -867,6 +870,9 @@
     <img id="lightboxImg" class="lightbox-img" onclick="event.stopPropagation()" alt="معاينة الصورة" />
   </div>
 
+
+  <div id="storyComposer" class="modal-backdrop" onclick="if(event.target===this)closeStoryComposer()"><div class="story-modal"><div class="row" style="justify-content:space-between"><h3 style="margin:0">إنشاء قصة</h3><button class="btn secondary" type="button" onclick="closeStoryComposer()">إغلاق</button></div><div class="row" style="margin-top:14px"><button class="btn secondary" type="button" onclick="setStoryMode('text')">✍️ كتابة</button><button class="btn secondary" type="button" onclick="setStoryMode('image')">🖼️ صورة</button><button class="btn secondary" type="button" onclick="setStoryMode('video')">🎬 فيديو</button></div><textarea id="storyTextInput" rows="4" placeholder="اكتب ما تريد مشاركته..." style="margin-top:12px"></textarea><label id="storyFileLabel" class="btn secondary" style="display:none;margin-top:10px;cursor:pointer">اختيار ملف<input id="storyFileInput" type="file" accept="image/*" hidden onchange="handleStoryFile(event)"></label><div id="storyUploadStatus" class="muted" style="margin-top:8px"></div><img id="storyImagePreview" class="story-preview" style="display:none" alt="معاينة القصة"><video id="storyVideoPreview" class="story-preview" style="display:none" controls playsinline></video><div class="row" style="justify-content:flex-end;margin-top:14px"><button id="publishStoryBtn" class="btn" type="button" onclick="publishStory()">نشر القصة</button></div><p class="muted" style="font-size:12px;margin:10px 0 0">القصة متاحة لمدة 24 ساعة.</p></div></div>
+  <div id="storyViewer" class="story-viewer" onclick="if(event.target===this)closeStoryViewer()"><div id="storyViewerInner" class="story-viewer-inner"></div></div>
   <div id="toast" class="toast"></div>
 
   <script>
@@ -1743,7 +1749,7 @@
     } catch(error){console.warn("notifications",error);}
   }
   async function loadStories() {
-    try {const data=await api("/api/social/stories");state.stories=data.stories.map(s=>({...s,id:s.id,text:s.text||"",img:s.image||"",author:s.author}));if(currentTab==="feed")renderStories();}
+    try {const data=await api("/api/social/stories");state.stories=data.stories.map(s=>({...s,id:s.id,text:s.text||"",img:s.image||"",author:s.author,mediaUrl:s.mediaUrl||s.image||"",mediaType:s.mediaType||(s.image?"image":"text")}));if(currentTab==="feed")renderStories();}
     catch(error){console.warn("stories",error);}
   }
   async function loadChats() {
@@ -1791,15 +1797,15 @@
     try {await api("/api/social/stories",{method:"POST",body:JSON.stringify({text:text.trim()})});await loadStories();showToast("تم نشر القصة لمدة 24 ساعة");}
     catch(error){showToast(error.message);}
   };
-  window.renderStories=function() {
-    const strip=$("storiesStrip");
-    strip.innerHTML='<div class="story-card add-story" onclick="addStory()"><div style="font-size:24px">+</div><div style="font-size:12px;font-weight:700">أضف قصة</div></div>'+state.stories.map(s=>'<div class="story-card" data-story-id="'+esc(s.id)+'">'+(s.img&&/^https:\/\//.test(s.img)?'<img class="bg-img" src="'+esc(s.img)+'" alt="قصة" loading="lazy">':'')+'<strong style="font-size:13px">'+esc(s.author||"عضو")+'</strong><p style="font-size:12px;line-height:1.4">'+esc(s.text||"")+'</p></div>').join("");
-    strip.querySelectorAll("[data-story-id]").forEach(el=>el.addEventListener("click",()=>window.viewStory(el.dataset.storyId)));
-  };
-  window.viewStory=function(id) {
-    const story=state.stories.find(s=>String(s.id)===String(id));if(!story)return;
-    alert((story.author||"عضو")+"\n\n"+(story.text||""));
-  };
+  let storyMode="text",storyMediaUrl="",storyMediaType="";
+  window.addStory=function(){storyMode="text";storyMediaUrl="";storyMediaType="";$("storyTextInput").value="";$("storyFileInput").value="";$("storyUploadStatus").textContent="";$("storyImagePreview").style.display="none";$("storyVideoPreview").style.display="none";$("storyComposer").classList.add("open");window.setStoryMode("text");};
+  window.closeStoryComposer=function(){$("storyComposer")?.classList.remove("open");};
+  window.setStoryMode=function(mode){storyMode=mode;$("storyFileLabel").style.display=mode==="text"?"none":"inline-flex";$("storyFileInput").accept=mode==="image"?"image/*":mode==="video"?"video/*":"image/*,video/*";$("storyImagePreview").style.display="none";$("storyVideoPreview").style.display="none";$("storyUploadStatus").textContent=mode==="video"?"اختر فيديو (حتى 30 ميجابايت)":mode==="image"?"اختر صورة (حتى 8 ميجابايت)":"";};
+  window.handleStoryFile=async function(event){const file=event.target.files?.[0];if(!file)return;const isVideo=file.type.startsWith("video/");if((storyMode==="video"&&!isVideo)||(storyMode==="image"&&!file.type.startsWith("image/"))){showToast(storyMode==="video"?"اختر ملف فيديو":"اختر ملف صورة");event.target.value="";return;}const max=isVideo?30:8;if(file.size>max*1024*1024){showToast("الحد الأقصى "+max+" ميجابايت");return;}const status=$("storyUploadStatus");status.textContent="جارٍ رفع الوسائط...";$("publishStoryBtn").disabled=true;try{const form=new FormData();form.append("file",file);const response=await fetch(API_BASE+"/api/social/upload",{method:"POST",headers:{Authorization:"Bearer "+socialToken},body:form});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"فشل رفع الملف");storyMediaUrl=result.url;storyMediaType=isVideo?"video":"image";status.textContent="تم رفع الملف بنجاح ✓";if(isVideo){$("storyVideoPreview").src=result.url;$("storyVideoPreview").style.display="block";}else{$("storyImagePreview").src=result.url;$("storyImagePreview").style.display="block";}}catch(error){storyMediaUrl="";status.textContent=error.message;showToast(error.message);}finally{$("publishStoryBtn").disabled=false;}};
+  window.publishStory=async function(){const text=$("storyTextInput").value.trim();if(!text&&!storyMediaUrl)return showToast("اكتب قصة أو اختر صورة أو فيديو");const btn=$("publishStoryBtn");btn.disabled=true;try{await api("/api/social/stories",{method:"POST",body:JSON.stringify({text,mediaUrl:storyMediaUrl,mediaType:storyMediaType})});window.closeStoryComposer();await loadStories();showToast("تم نشر القصة لمدة 24 ساعة");}catch(error){showToast(error.message);}finally{btn.disabled=false;}};
+  window.renderStories=function(){const strip=$("storiesStrip");if(!strip)return;strip.innerHTML='<div class="story-card add-story" onclick="addStory()"><div style="font-size:26px">＋</div><div style="font-size:12px;font-weight:700">أضف قصة</div></div>'+state.stories.map(s=>'<div class="story-card" data-story-id="'+esc(s.id)+'">'+(s.mediaType==="video"?'<div class="story-thumb" style="display:flex;align-items:center;justify-content:center;font-size:38px">▶</div>':(s.image||s.mediaUrl)&&/^https:///.test(s.image||s.mediaUrl)?'<img class="story-thumb" src="'+esc(s.image||s.mediaUrl)+'" alt="" loading="lazy">':'')+'<div class="story-overlay"></div><strong class="story-author">'+esc(s.author||"عضو")+'</strong>'+(s.text?'<p class="story-author" style="font-size:12px;margin:5px 0 0">'+esc(s.text.slice(0,65))+'</p>':'')+'</div>').join("");strip.querySelectorAll("[data-story-id]").forEach(el=>el.addEventListener("click",()=>window.viewStory(el.dataset.storyId)));};
+  window.viewStory=function(id){const story=state.stories.find(s=>String(s.id)===String(id));if(!story)return;const inner=$("storyViewerInner"),url=story.mediaUrl||story.image||"";const media=story.mediaType==="video"&&url?'<video src="'+esc(url)+'" controls autoplay playsinline></video>':url?'<img src="'+esc(url)+'" alt="القصة">':"";inner.innerHTML='<div class="story-progress"><span></span></div><div class="story-viewer-top"><strong>'+esc(story.author||"عضو")+'</strong><button class="btn secondary" onclick="closeStoryViewer()">✕</button></div>'+media+(story.text?'<div class="story-viewer-copy">'+esc(story.text)+'</div>':'');$("storyViewer").classList.add("open");};
+  window.closeStoryViewer=function(){const viewer=$("storyViewer");viewer.classList.remove("open");const video=viewer.querySelector("video");if(video)video.pause();$("storyViewerInner").replaceChildren();};
   window.createNewChat=async function() {
     const username=prompt("اكتب اسم المستخدم الذي تريد مراسلته:");
     if(!username)return;
