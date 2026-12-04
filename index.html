@@ -776,7 +776,7 @@
             <div class="profile-avatar-wrap"><img id="profileAvatarPreview" class="profile-avatar" alt="الصورة الشخصية"/><label class="profile-avatar-edit" title="تغيير الصورة"><svg class="line-icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><input type="file" accept="image/*" hidden onchange="handleProfileAvatar(event)"/></label></div>
             <div class="profile-hero-info"><h2 id="profileDisplayName">حسابي</h2><div class="muted" id="profileDisplayUsername">عضو في Nexus</div><span class="profile-status"><i></i> حساب نشط</span></div>
           </div><p class="muted profile-hint">إدارة بياناتك وخصوصيتك وإعدادات حسابك من مكان واحد.</p></div>
-          <div class="card profile-card"><div class="profile-section-head"><h3>👤 البيانات الشخصية</h3><span class="muted">ملفك على Nexus</span></div>
+          <div class="card profile-card"><div class="profile-section-head"><h3><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#38bdf8"><path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg> البيانات الشخصية</h3><span class="muted">ملفك على Nexus</span></div>
             <div class="profile-form-grid">
               <label>الاسم الظاهر<input id="profileNameInput" type="text" maxlength="50" placeholder="اسمك الظاهر"/></label>
               <label>اسم المستخدم<input id="profileUsernameInput" type="text" readonly/></label>
@@ -784,20 +784,20 @@
               <label class="profile-bio-field">النبذة التعريفية<textarea id="profileBioInput" maxlength="240" placeholder="اكتب نبذة قصيرة عنك..."></textarea></label>
             </div><div class="profile-buttons"><button class="btn" onclick="saveProfile()">حفظ التعديلات</button></div>
           </div>
-          <div class="card profile-card"><div class="profile-section-head"><h3>🔒 الخصوصية والأمان</h3></div><div class="profile-link-list">
+          <div class="card profile-card"><div class="profile-section-head"><h3><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#a78bfa"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/></svg> الخصوصية والأمان</h3></div><div class="profile-link-list">
             <button class="profile-link" onclick="moreGo('people')"><span class="profile-link-icon" style="color:#22c55e">♧</span><span><b>الأصدقاء وطلبات الصداقة</b><small>البحث عن الأصدقاء وإدارة الطلبات</small></span><span class="profile-chevron">‹</span></button>
             <button class="profile-link" onclick="switchTab('people');setTimeout(()=>document.getElementById('nearbyResults')?.scrollIntoView({behavior:'smooth',block:'center'}),180)"><span class="profile-link-icon" style="color:#06b6d4">◎</span><span><b>الأشخاص القريبون</b><small>إدارة مشاركة موقعك الاختيارية</small></span><span class="profile-chevron">‹</span></button>
             <button class="profile-link" onclick="showToast('حدد جمهور كل منشور عند النشر: عام أو الأصدقاء أو أنا فقط')"><span class="profile-link-icon" style="color:#a78bfa">◉</span><span><b>خصوصية المنشورات</b><small>اختيار جمهور كل منشور قبل نشره</small></span><span class="profile-chevron">‹</span></button>
             <button class="profile-link" onclick="switchTab('notifications')"><span class="profile-link-icon" style="color:#f97316">♢</span><span><b>الإشعارات</b><small>عرض إشعارات حسابك</small></span><span class="profile-chevron">‹</span></button>
             <button class="profile-link" onclick="requestSocialPasswordReset()"><span class="profile-link-icon" style="color:#eab308">⌑</span><span><b>إعادة تعيين كلمة المرور</b><small>إرسال رابط إعادة التعيين إلى بريدك</small></span><span class="profile-chevron">‹</span></button>
           </div></div>
-          <div class="card profile-card"><div class="profile-section-head"><h3>⚙️ إعدادات التطبيق</h3></div><div class="profile-settings-grid">
+          <div class="card profile-card"><div class="profile-section-head"><h3><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#eab308"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M19 12h2M3 12h2M12 3v2M12 19v2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg> إعدادات التطبيق</h3></div><div class="profile-settings-grid">
             <button class="profile-setting" onclick="toggleTheme()"><span style="color:#eab308">☼</span> تغيير المظهر</button>
             <button class="profile-setting" onclick="toggleSound()"><span style="color:#38bdf8">♫</span> إعداد الصوت</button>
             <button class="profile-setting" onclick="openLockModal()"><span style="color:#a78bfa">▣</span> قفل التطبيق</button>
             <button class="profile-setting" onclick="switchTab('saved')"><span style="color:#f59e0b">▤</span> المحفوظات</button>
           </div></div>
-          <div class="card profile-card"><div class="profile-section-head"><h3>💾 النسخ الاحتياطي والجلسة</h3></div><div class="profile-buttons">
+          <div class="card profile-card"><div class="profile-section-head"><h3><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:#14b8a6"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg> النسخ الاحتياطي والجلسة</h3></div><div class="profile-buttons">
             <button class="btn secondary" onclick="exportBackup()">تصدير نسخة احتياطية</button>
             <label class="btn secondary" style="cursor:pointer">استيراد نسخة احتياطية<input type="file" accept=".json" hidden onchange="importBackup(event)"/></label>
             <button class="btn danger" onclick="logoutSocial()">تسجيل الخروج</button>
@@ -1948,7 +1948,14 @@ window.loadFriendRequests=async function(){
 };
 const originalSwitchTab=(typeof window.switchTab==="function")?window.switchTab:((tab)=>switchTab(tab));
 window.socialCurrentTab="feed";
-window.switchTab=function(tab){window.socialCurrentTab=tab;if(tab==="notifications")window.clearNotifications();originalSwitchTab(tab);if(tab==="people")window.loadFriendRequests();};
+window.switchTab=function(tab){
+ const target=document.getElementById("tab-"+tab);if(!target)return;
+ window.socialCurrentTab=tab;
+ try{if(tab==="notifications")window.clearNotifications?.();}catch(e){}
+ try{originalSwitchTab(tab);}catch(e){console.error("tab render error",tab,e);}
+ document.querySelectorAll(".tab-panel").forEach(panel=>panel.classList.toggle("hidden",panel!==target));
+ if(tab==="people")window.loadFriendRequests?.();
+};
 window.respondFriend=async function(id,action){
  try{await window.socialApi("/api/social/friends/respond",{method:"POST",body:JSON.stringify({requestId:id,action})});await loadFriendRequests();showToast("تم تحديث طلب الصداقة");}
  catch(e){showToast(e.message);}
