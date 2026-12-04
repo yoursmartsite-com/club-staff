@@ -5,3 +5,10 @@ workers_dev = true
 
 # Keep FIREBASE_SERVICE_ACCOUNT_JSON as a Cloudflare Worker secret.
 # Optional runtime variables: APP_ORIGIN, FIREBASE_WEB_API_KEY.
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "nexus-social-media"
+
+[vars]
+MEDIA_PUBLIC_URL = "https://YOUR-R2-PUBLIC-DOMAIN"
