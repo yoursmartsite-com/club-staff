@@ -1627,11 +1627,11 @@
   }
   window.publishPost=async function() {
     const text=$("postText").value.trim();
-    if(!text&&!pendingPostImg)return showToast("اكتب منشوراً نصياً أولاً");
-    if(pendingPostImg)return showToast("رفع الصور يحتاج ربط مخزن صور آمن؛ نشر النص متاح حالياً");
+    if(!text&&!pendingPostImg)return showToast("اكتب منشوراً أو أضف صورة");
     try {
-      await api("/api/social/posts",{method:"POST",body:JSON.stringify({text,visibility:$("postVisibility").value})});
-      $("postText").value="";await loadFeed();showToast("تم نشر المنشور للجميع");
+      await api("/api/social/posts",{method:"POST",body:JSON.stringify({text,image:pendingPostImg,visibility:$("postVisibility").value})});
+      $("postText").value="";pendingPostImg="";$("postImageName").textContent="";const picker=$("postImage");if(picker)picker.value="";
+      await loadFeed();showToast("تم نشر المنشور بنجاح");
     } catch(error){showToast(error.message);}
   };
   window.toggleLike=async function(id) {
